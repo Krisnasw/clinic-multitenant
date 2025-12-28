@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { IPatientRepository } from '../../domain/clinic/repositories/patient.repository.interface';
 import { CreatePatientParams, UpdatePatientParams } from '../../../common/interfaces';
+import { ResourceNotFoundException } from '../../../common/exceptions/scheduling.exceptions';
 
 @Injectable()
 export class PatientService {
@@ -25,7 +26,7 @@ export class PatientService {
     const patient = await this.patientRepository.findById(id, tenantId);
 
     if (!patient) {
-      throw new Error('Patient not found');
+      throw new ResourceNotFoundException('Patient', id);
     }
 
     return patient;

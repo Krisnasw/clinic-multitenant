@@ -19,6 +19,7 @@ import { QueryAppointmentsDto } from '../../../common/dtos/appointment/query-app
 import { TimeSlot } from '../../../core/domain/scheduling/value-objects/time-slot';
 import { TenantId } from '../../../common/decorators/tenant-id.decorator';
 import { ApiResponseInterceptor } from 'src/common/interceptors';
+import { ResourceNotFoundException } from '../../../common/exceptions/scheduling.exceptions';
 
 @ApiTags('Appointments')
 @ApiSecurity('X-Tenant-Id')
@@ -79,7 +80,7 @@ export class AppointmentsController {
     const appointment = await this.appointmentService.getAppointment(id, tenantId);
 
     if (!appointment) {
-      throw new Error('Appointment not found');
+      throw new ResourceNotFoundException('Appointment', id);
     }
 
     return this.mapToResponseDto(appointment);
