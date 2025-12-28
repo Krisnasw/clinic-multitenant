@@ -27,35 +27,53 @@ export class DoctorRepository implements IDoctorRepository {
   }
 
   async save(doctor: any) {
-    if (doctor.id !== undefined && doctor.id !== null) {
-      const updated = await this.prisma.doctor.updateMany({
-        where: { id: doctor.id, tenantId: doctor.tenantId },
-        data: {
+    return await this.prisma.$transaction(async (tx) => {
+      if (doctor.id !== undefined && doctor.id !== null) {
+        const updated = await tx.doctor.updateMany({
+          where: { id: doctor.id, tenantId: doctor.tenantId },
+          data: {
+            firstName: doctor.firstName,
+            lastName: doctor.lastName,
+            email: doctor.email,
+            specialization: doctor.specialization,
+            isActive: doctor.isActive,
+          },
+        });
+
+        if (updated.count === 0) {
+          throw new Error('Doctor not found');
+        }
+
+        return await tx.doctor.findFirst({
+          where: { id: doctor.id, tenantId: doctor.tenantId },
+        });
+      } else {
+        // Explicitly create data object without id
+        const createData = {
+          tenantId: doctor.tenantId,
           firstName: doctor.firstName,
           lastName: doctor.lastName,
           email: doctor.email,
-          specialization: doctor.specialization,
-          isActive: doctor.isActive,
-        },
+          specialization: doctor.specialization || null,
+          isActive: doctor.isActive ?? true,
+        };
+
+        return await tx.doctor.create({
+          data: createData,
+        });
+      }
+    });
+  }
+
+  async delete(id: number, tenantId: number) {
+    await this.prisma.$transaction(async (tx) => {
+      const result = await tx.doctor.deleteMany({
+        where: { id, tenantId },
       });
 
-      if (updated.count === 0) {
+      if (result.count === 0) {
         throw new Error('Doctor not found');
       }
-
-      return await this.findById(doctor.id, doctor.tenantId);
-    } else {
-      const { id, ...dataWithoutId } = doctor;
-      return await this.prisma.doctor.create({
-        data: {
-          tenantId: dataWithoutId.tenantId,
-          firstName: dataWithoutId.firstName,
-          lastName: dataWithoutId.lastName,
-          email: dataWithoutId.email,
-          specialization: dataWithoutId.specialization,
-          isActive: dataWithoutId.isActive ?? true,
-        },
-      });
-    }
+    });
   }
 }
