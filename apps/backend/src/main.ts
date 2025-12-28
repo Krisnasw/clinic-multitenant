@@ -70,6 +70,15 @@ async function bootstrap() {
         },
         'X-Tenant-Id',
       )
+      .addApiKey(
+        {
+          type: 'apiKey',
+          name: 'X-Idempotency-Key',
+          in: 'header',
+          description: 'Optional idempotency key (UUID format) to prevent duplicate requests. Valid for 24 hours.',
+        },
+        'X-Idempotency-Key',
+      )
       .build();
 
     const document = SwaggerModule.createDocument(app, config);

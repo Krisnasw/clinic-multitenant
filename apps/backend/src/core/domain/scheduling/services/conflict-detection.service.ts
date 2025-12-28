@@ -3,6 +3,7 @@ import { IAppointmentRepository } from '../repositories/appointment.repository.i
 import { IBreakRepository, ResourceType } from '../repositories/break.repository.interface';
 import { ConflictResult } from '../../../../common/interfaces';
 import { ServiceConfig } from './validation.service';
+import { ResilientDatabase } from '../../../../common/decorators';
 
 export class ConflictDetectionService {
   constructor(
@@ -10,6 +11,7 @@ export class ConflictDetectionService {
     private readonly breakRepository: IBreakRepository,
   ) {}
 
+  @ResilientDatabase()
   async checkConflicts(
     tenantId: number,
     doctorId: number,

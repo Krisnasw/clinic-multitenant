@@ -18,12 +18,13 @@ import { AppointmentResponseDto } from '../../../common/dtos/appointment/appoint
 import { QueryAppointmentsDto } from '../../../common/dtos/appointment/query-appointments.dto';
 import { TimeSlot } from '../../../core/domain/scheduling/value-objects/time-slot';
 import { TenantId } from '../../../common/decorators/tenant-id.decorator';
-import { ApiResponseInterceptor } from 'src/common/interceptors';
+import { ApiResponseInterceptor, IdempotencyInterceptor } from 'src/common/interceptors';
 import { ResourceNotFoundException } from '../../../common/exceptions/scheduling.exceptions';
+import { Idempotent } from '../../../common/decorators/idempotency.decorator';
 
 @ApiTags('Appointments')
 @ApiSecurity('X-Tenant-Id')
-@UseInterceptors(ApiResponseInterceptor)
+@UseInterceptors(ApiResponseInterceptor, IdempotencyInterceptor)
 @Controller('appointments')
 export class AppointmentsController {
   constructor(
@@ -31,6 +32,7 @@ export class AppointmentsController {
   ) {}
 
   @Post()
+  @Idempotent(86400) // 24 hours TTL
   @ApiOperation({ summary: 'Create a new appointment' })
   @ApiResponse({
     status: HttpStatus.CREATED,
@@ -40,6 +42,10 @@ export class AppointmentsController {
   @ApiResponse({
     status: HttpStatus.BAD_REQUEST,
     description: 'Invalid input or scheduling conflict',
+  })
+  @ApiResponse({
+    status: HttpStatus.CONFLICT,
+    description: 'Scheduling conflict or duplicate idempotency key',
   })
   async create(
     @TenantId() tenantId: number,

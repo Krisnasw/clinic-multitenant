@@ -1,5 +1,6 @@
 import { Global, Module } from "@nestjs/common";
 import { RedisService } from "./redis";
+import { ResilienceModule } from "./resilience";
 
 const providers = [
     RedisService,
@@ -7,7 +8,8 @@ const providers = [
 
 @Global()
 @Module({
+    imports: [ResilienceModule],
     providers,
-    exports: [...providers],
+    exports: [...providers, ResilienceModule],
 })
 export class SharedModule {}

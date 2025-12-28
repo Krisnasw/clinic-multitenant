@@ -8,6 +8,8 @@ NestJS backend service for managing appointments, availability, and schedules in
 - **Conflict detection** using PostgreSQL exclusion constraints
 - **Availability search** with optimized algorithm (O(n × log(a) × d))
 - **Concurrent booking safety** via database-level constraints
+- **Idempotency support** with X-Idempotency-Key header (24h TTL)
+- **Resilience patterns** (Circuit Breaker, Retry, Timeout, Bulkhead)
 - **RESTful API** with OpenAPI/Swagger documentation
 - **Timezone support** (Europe/Berlin)
 
@@ -16,7 +18,9 @@ NestJS backend service for managing appointments, availability, and schedules in
 - **Framework**: NestJS with Fastify
 - **Database**: PostgreSQL 16 with btree_gist extension
 - **ORM**: Prisma
+- **Cache**: Redis (for idempotency and caching)
 - **Validation**: class-validator, class-transformer
+- **Resilience**: nestjs-resilience (Circuit Breaker, Retry, Timeout, Bulkhead)
 - **Documentation**: Swagger/OpenAPI
 - **Runtime**: Bun (Node.js compatible)
 
@@ -24,6 +28,7 @@ NestJS backend service for managing appointments, availability, and schedules in
 
 - Bun >= 1.0
 - PostgreSQL >= 14 (with btree_gist extension)
+- Redis >= 6.0 (for idempotency and caching)
 - Docker & Docker Compose (optional, for local database)
 
 ## Quick Start
@@ -315,6 +320,73 @@ EXPLAIN ANALYZE
 SELECT * FROM appointments
 WHERE tenant_id = 1 AND doctor_id = 1
 AND starts_at >= '2025-12-29' AND starts_at < '2026-01-05';
+```
+
+## Idempotency
+
+The API supports idempotency for appointment creation using the `X-Idempotency-Key` header:
+
+```http
+POST /api/appointments
+X-Tenant-Id: 1
+X-Idempotency-Key: 550e8400-e29b-41d4-a716-446655440000
+Content-Type: application/json
+```
+
+**Features:**
+- Prevents duplicate appointments from network retries
+- Keys are valid for 24 hours
+- Scoped per tenant
+- Supports UUID or alphanumeric strings (16-128 chars)
+
+**Example:**
+```bash
+# First request - creates appointment
+curl -X POST "http://localhost:3001/api/appointments" \
+  -H "X-Tenant-Id: 1" \
+  -H "X-Idempotency-Key: 550e8400-e29b-41d4-a716-446655440000" \
+  -H "Content-Type: application/json" \
+  -d '{"doctor_id": 1, "patient_id": 1, ...}'
+
+# Duplicate request - returns cached response (no new appointment)
+curl -X POST "http://localhost:3001/api/appointments" \
+  -H "X-Tenant-Id: 1" \
+  -H "X-Idempotency-Key: 550e8400-e29b-41d4-a716-446655440000" \
+  -H "Content-Type: application/json" \
+  -d '{"doctor_id": 1, "patient_id": 1, ...}'
+```
+
+## Resilience Patterns
+
+The backend implements comprehensive resilience patterns using `nestjs-resilience`:
+
+**Patterns:**
+- **Circuit Breaker**: Prevents cascading failures
+- **Retry**: Automatic retry with exponential backoff
+- **Timeout**: Prevents hanging operations
+- **Bulkhead**: Limits concurrent executions
+- **Fallback**: Graceful degradation
+
+**Applied to:**
+- ✅ **AppointmentApplicationService** - All CRUD operations
+- ✅ **AvailabilityService** - Slot search with fallback
+- ✅ **ConflictDetectionService** - Conflict checking
+
+**Usage:**
+```typescript
+import { Resilient, ResilientDatabase, ResilientExternalApi } from '@/common/decorators';
+
+// Comprehensive protection
+@Resilient()
+async criticalOperation() { }
+
+// Optimized for database
+@ResilientDatabase()
+async queryDatabase() { }
+
+// Optimized for external APIs
+@ResilientExternalApi()
+async callThirdParty() { }
 ```
 
 ## License

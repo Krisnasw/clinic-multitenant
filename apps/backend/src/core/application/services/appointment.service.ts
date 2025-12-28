@@ -10,6 +10,7 @@ import {
   InvalidTimeSlotException,
   ResourceNotFoundException,
 } from '../../../common/exceptions/scheduling.exceptions';
+import { ResilientDatabase } from '../../../common/decorators';
 
 export class AppointmentApplicationService {
   constructor(
@@ -19,6 +20,7 @@ export class AppointmentApplicationService {
     private readonly validationService: ValidationService,
   ) {}
 
+  @ResilientDatabase()
   async createAppointment(params: {
     tenantId: number;
     doctorId: number;
@@ -129,6 +131,7 @@ export class AppointmentApplicationService {
     });
   }
 
+  @ResilientDatabase()
   async cancelAppointment(id: number, tenantId: number) {
     const appointment = await this.appointmentRepository.findById(id, tenantId);
 
@@ -146,10 +149,12 @@ export class AppointmentApplicationService {
     });
   }
 
+  @ResilientDatabase()
   async getAppointment(id: number, tenantId: number) {
     return await this.appointmentRepository.findById(id, tenantId);
   }
 
+  @ResilientDatabase()
   async getDoctorSchedule(
     doctorId: number,
     tenantId: number,
