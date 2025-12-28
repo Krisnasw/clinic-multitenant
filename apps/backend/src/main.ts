@@ -10,6 +10,7 @@ import { ConfigService } from './infrastructure/config';
 import helmet from '@fastify/helmet';
 import fastifyCsrf from '@fastify/csrf-protection';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
+import { HttpExceptionFilter } from './common/filters';
 import { initializeOtel } from './shared/telemetry/otel';
 
 initializeOtel()
@@ -27,6 +28,9 @@ async function bootstrap() {
       logger: configService.log.levels,
     },
   );
+
+  // Global exception filter - must be registered first
+  app.useGlobalFilters(new HttpExceptionFilter());
 
   const globalInterceptors: NestInterceptor[] = [
     new LoggingInterceptor(),

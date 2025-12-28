@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { IDoctorRepository } from '../../domain/clinic/repositories/doctor.repository.interface';
 import { CreateDoctorParams, UpdateDoctorParams } from '../../../common/interfaces';
+import { ResourceNotFoundException } from '../../../common/exceptions/scheduling.exceptions';
 
 @Injectable()
 export class DoctorService {
@@ -25,7 +26,7 @@ export class DoctorService {
     const doctor = await this.doctorRepository.findById(id, tenantId);
 
     if (!doctor) {
-      throw new Error('Doctor not found');
+      throw new ResourceNotFoundException('Doctor', id);
     }
 
     return doctor;
@@ -52,5 +53,11 @@ export class DoctorService {
       ...doctor,
       isActive: false,
     });
+  }
+
+  async getSchedule(id: number, tenantId: number) {
+    const doctor = await this.findById(id, tenantId);
+
+    return await this.doctorRepository.getSchedule(doctor.id, tenantId);
   }
 }

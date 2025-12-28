@@ -2,6 +2,7 @@ import {
   Injectable,
   CanActivate,
   ExecutionContext,
+  UnauthorizedException,
   BadRequestException,
 } from '@nestjs/common';
 
@@ -12,7 +13,7 @@ export class TenantGuard implements CanActivate {
     const tenantId = request.headers['x-tenant-id'];
 
     if (!tenantId) {
-      throw new BadRequestException('X-Tenant-Id header is required');
+      throw new UnauthorizedException('X-Tenant-Id header is required');
     }
 
     const parsedTenantId = parseInt(tenantId, 10);

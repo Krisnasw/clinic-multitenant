@@ -121,4 +121,12 @@ export class DoctorsController {
   ): Promise<void> {
     await this.doctorService.delete(id, tenantId);
   }
+
+  @Get(':id/schedule')
+  async getSchedule(
+    @TenantId() tenantId: number,
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<any> {
+    return await this.doctorService.getSchedule(id, tenantId);
+  }
 }

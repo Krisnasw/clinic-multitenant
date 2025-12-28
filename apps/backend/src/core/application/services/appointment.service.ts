@@ -8,6 +8,7 @@ import {
   WorkingHoursViolationException,
   BufferTimeViolationException,
   InvalidTimeSlotException,
+  ResourceNotFoundException,
 } from '../../../common/exceptions/scheduling.exceptions';
 
 export class AppointmentApplicationService {
@@ -31,7 +32,7 @@ export class AppointmentApplicationService {
     // Fetch service configuration
     const service = await this.serviceRepository.findById(params.serviceId, params.tenantId);
     if (!service) {
-      throw new InvalidTimeSlotException('Service not found');
+      throw new ResourceNotFoundException('Service', params.serviceId);
     }
 
     // Validate appointment time against business rules
@@ -107,7 +108,8 @@ export class AppointmentApplicationService {
       }
       throw new SchedulingConflictException(
         conflictResult.message || 'Scheduling conflict detected',
-        conflictResult.conflictType || 'unknown',
+        conflictResult.conflictType as 'doctor' | 'room' | 'device' | 'break',
+        conflictResult.conflictingAppointmentId,
         conflictResult.conflictingTime,
         conflictResult.suggestedAlternatives,
       );
@@ -131,11 +133,11 @@ export class AppointmentApplicationService {
     const appointment = await this.appointmentRepository.findById(id, tenantId);
 
     if (!appointment) {
-      throw new Error('Appointment not found');
+      throw new ResourceNotFoundException('Appointment', id);
     }
 
     if (appointment.tenantId !== tenantId) {
-      throw new Error('Unauthorized');
+      throw new ResourceNotFoundException('Appointment', id);
     }
 
     return await this.appointmentRepository.save({
