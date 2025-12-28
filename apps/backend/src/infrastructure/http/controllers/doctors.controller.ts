@@ -1,0 +1,124 @@
+import {
+  Controller,
+  Get,
+  Post,
+  Put,
+  Delete,
+  Param,
+  Body,
+  HttpCode,
+  HttpStatus,
+  ParseIntPipe,
+  UseInterceptors,
+} from '@nestjs/common';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiSecurity } from '@nestjs/swagger';
+import { DoctorService } from '../../../core/application/services/doctor.service';
+import { CreateDoctorDto } from '../../../common/dtos/doctor/create-doctor.dto';
+import { UpdateDoctorDto } from '../../../common/dtos/doctor/update-doctor.dto';
+import { DoctorResponseDto } from '../../../common/dtos/doctor/doctor-response.dto';
+import { TenantId } from '../../../common/decorators/tenant-id.decorator';
+import { ApiResponseInterceptor } from 'src/common/interceptors';
+
+@ApiTags('Doctors')
+@ApiSecurity('X-Tenant-Id')
+@UseInterceptors(ApiResponseInterceptor)
+@Controller('doctors')
+export class DoctorsController {
+  constructor(private readonly doctorService: DoctorService) {}
+
+  @Post()
+  @ApiOperation({ summary: 'Create a new doctor' })
+  @ApiResponse({
+    status: HttpStatus.CREATED,
+    description: 'Doctor created successfully',
+    type: DoctorResponseDto,
+  })
+  async create(
+    @TenantId() tenantId: number,
+    @Body() dto: CreateDoctorDto,
+  ): Promise<DoctorResponseDto> {
+    return await this.doctorService.create({
+      tenantId,
+      firstName: dto.firstName,
+      lastName: dto.lastName,
+      email: dto.email,
+      specialization: dto.specialization,
+      isActive: dto.isActive,
+    });
+  }
+
+  @Get()
+  @ApiOperation({ summary: 'Get all doctors' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Doctors retrieved successfully',
+    type: [DoctorResponseDto],
+  })
+  async findAll(@TenantId() tenantId: number): Promise<DoctorResponseDto[]> {
+    return await this.doctorService.findAll(tenantId);
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: 'Get doctor by ID' })
+  @ApiParam({ name: 'id', description: 'Doctor ID' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Doctor found',
+    type: DoctorResponseDto,
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Doctor not found',
+  })
+  async findOne(
+    @TenantId() tenantId: number,
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<DoctorResponseDto> {
+    return await this.doctorService.findById(id, tenantId);
+  }
+
+  @Put(':id')
+  @ApiOperation({ summary: 'Update a doctor' })
+  @ApiParam({ name: 'id', description: 'Doctor ID' })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Doctor updated successfully',
+    type: DoctorResponseDto,
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Doctor not found',
+  })
+  async update(
+    @TenantId() tenantId: number,
+    @Param('id', ParseIntPipe) id: number,
+    @Body() dto: UpdateDoctorDto,
+  ): Promise<DoctorResponseDto> {
+    return await this.doctorService.update(id, tenantId, {
+      firstName: dto.firstName,
+      lastName: dto.lastName,
+      email: dto.email,
+      specialization: dto.specialization,
+      isActive: dto.isActive,
+    });
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Delete a doctor' })
+  @ApiParam({ name: 'id', description: 'Doctor ID' })
+  @ApiResponse({
+    status: HttpStatus.NO_CONTENT,
+    description: 'Doctor deleted successfully',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Doctor not found',
+  })
+  async remove(
+    @TenantId() tenantId: number,
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<void> {
+    await this.doctorService.delete(id, tenantId);
+  }
+}

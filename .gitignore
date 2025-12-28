@@ -1,0 +1,66 @@
+# dependencies (bun install)
+node_modules
+**/node_modules
+
+# output
+out
+dist
+*.tgz
+.next
+apps/*/dist
+apps/*/.next
+
+# code coverage
+coverage
+*.lcov
+
+# logs
+logs
+_.log
+report.[0-9]_.[0-9]_.[0-9]_.[0-9]_.json
+
+# dotenv environment variable files
+.env
+.env.development.local
+.env.test.local
+.env.production.local
+.env.local
+apps/*/.env*
+!apps/*/.env.example
+
+# Infisical
+.infisicalrc
+
+# caches
+.eslintcache
+.cache
+*.tsbuildinfo
+
+# IDEs
+.idea
+.cursor
+.claude
+.vscode
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# IDEs (VSCode) folder config
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+# Finder (MacOS) folder config
+.DS_Store
+
+# Build artifacts
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+bun.lockb
+
