@@ -40,6 +40,27 @@ export class ServiceRepository implements IServiceRepository {
     });
   }
 
+  async findDoctorsByService(serviceId: number, tenantId: number) {
+    const serviceDoctors = await this.prisma.service_doctors.findMany({
+      where: {
+        service_id: serviceId,
+        services: {
+          tenantId,
+          isActive: true,
+        },
+        doctors: {
+          tenantId,
+          isActive: true,
+        },
+      },
+      include: {
+        doctors: true,
+      },
+    });
+
+    return serviceDoctors.map((sd) => sd.doctors);
+  }
+
   async findByDoctor(doctorId: number, tenantId: number) {
     const serviceDoctors = await this.prisma.service_doctors.findMany({
       where: {

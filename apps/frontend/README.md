@@ -1,36 +1,79 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Clinic Appointment Booking - Frontend
 
-## Getting Started
+React/Next.js frontend for the multi-tenant clinic scheduling system.
 
-First, run the development server:
+## Tech Stack
 
+- Next.js 16 (App Router)
+- React 19
+- TypeScript
+- Tailwind CSS 4
+- React Query (TanStack Query)
+- shadcn/ui components
+- Axios for API calls
+- Sonner for toast notifications
+
+## Setup
+
+1. Install dependencies:
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+bun install
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+2. Create `.env.local` file (already created):
+```env
+NEXT_PUBLIC_API_URL=http://localhost:3001/api
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+3. Make sure backend is running on port 3001
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+4. Start development server:
+```bash
+bun run dev
+```
 
-## Learn More
+5. Open http://localhost:3000
 
-To learn more about Next.js, take a look at the following resources:
+## Features
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **Availability Search**: Search for available appointment slots by service, doctor, date range
+- **Doctor Schedule View**: See a doctor's daily schedule with booked appointments
+- **Appointment Booking**: Book appointments with conflict detection
+- **Real-time Updates**: React Query automatically refreshes data after bookings
+- **Error Handling**: User-friendly error messages for conflicts and validation errors
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Components
 
-## Deploy on Vercel
+- `components/booking-form.tsx` - Main booking interface with availability search
+- `components/doctor-schedule.tsx` - Daily schedule view for selected doctor
+- `components/ui/*` - shadcn/ui base components (button, card, select, etc.)
+- `lib/api.ts` - API client with TypeScript types
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## API Integration
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The frontend communicates with the backend API at `http://localhost:3001/api`:
+
+- `GET /availability` - Search available slots
+- `GET /appointments` - Get appointments (for schedule view)
+- `POST /appointments` - Create new appointment
+- `GET /doctors` - List doctors
+- `GET /services` - List services
+- `GET /rooms` - List rooms
+
+All requests include `X-Tenant-Id` header for multi-tenant isolation.
+
+## Development
+
+```bash
+# Development server
+bun run dev
+
+# Build for production
+bun run build
+
+# Start production server
+bun run start
+
+# Lint
+bun run lint
+```
