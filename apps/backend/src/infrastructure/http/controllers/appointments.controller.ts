@@ -181,6 +181,8 @@ export class AppointmentsController {
       endsAt: appointment.endsAt.toISOString(),
       status: appointment.status,
       notes: appointment.notes,
+      bufferBeforeMin: appointment.service?.bufferBeforeMin || 0,
+      bufferAfterMin: appointment.service?.bufferAfterMin || 0,
     };
   }
 }

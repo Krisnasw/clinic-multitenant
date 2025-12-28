@@ -21,6 +21,6 @@
     "moduleResolution": "node",
     "types": ["node", "jest", "@types/bun"]
   },
-  "include": ["src/**/*", "prisma/**/*"],
-  "exclude": ["node_modules", "dist", "**/*.spec.ts", "**/__tests__/**", "tests/**"]
+  "include": ["src/**/*", "prisma/**/*", "tests/**/*"],
+  "exclude": ["node_modules", "dist"]
 }

@@ -72,6 +72,18 @@ export class AvailabilityController {
       throw new BadRequestException('Service not found');
     }
 
+    // Parse doctorIds if provided
+    let doctorIdsFilter: number[] | undefined;
+    if (query.doctorIds) {
+      doctorIdsFilter = query.doctorIds.split(',').map(id => parseInt(id.trim(), 10));
+      // Validate all IDs are valid numbers
+      if (doctorIdsFilter.some(id => isNaN(id))) {
+        throw new BadRequestException('Invalid doctor IDs format');
+      }
+    } else if (query.doctorId) {
+      doctorIdsFilter = [query.doctorId];
+    }
+
     // Find available slots
     const limit = query.limit || 3;
     const availableSlots = await this.availabilityService.findAvailableSlots(
@@ -80,6 +92,7 @@ export class AvailabilityController {
       from,
       to,
       limit,
+      doctorIdsFilter,
     );
 
     // Enrich slots with doctor names
@@ -91,6 +104,8 @@ export class AvailabilityController {
           endsAt: slot.endsAt,
           doctorId: slot.doctorId,
           doctorName: doctor ? `Dr. ${doctor.firstName} ${doctor.lastName}` : undefined,
+          roomId: slot.roomId,
+          deviceIds: slot.deviceIds || [],
         };
       }),
     );
@@ -176,6 +191,8 @@ export class AvailabilityController {
       endsAt: slot.endsAt,
       doctorId: slot.doctorId,
       doctorName: `Dr. ${doctor.firstName} ${doctor.lastName}`,
+      roomId: slot.roomId,
+      deviceIds: slot.deviceIds || [],
     }));
   }
 }

@@ -241,6 +241,114 @@ async function main() {
 
   logger.log('Services created');
 
+  logger.log('Creating service-doctor relationships...');
+  // Service 1 (General Consultation) - All doctors can perform
+  await prisma.service_doctors.upsert({
+    where: {
+      service_id_doctor_id: {
+        service_id: service1.id,
+        doctor_id: doctor1.id,
+      },
+    },
+    update: {},
+    create: {
+      service_id: service1.id,
+      doctor_id: doctor1.id,
+    },
+  });
+
+  await prisma.service_doctors.upsert({
+    where: {
+      service_id_doctor_id: {
+        service_id: service1.id,
+        doctor_id: doctor2.id,
+      },
+    },
+    update: {},
+    create: {
+      service_id: service1.id,
+      doctor_id: doctor2.id,
+    },
+  });
+
+  await prisma.service_doctors.upsert({
+    where: {
+      service_id_doctor_id: {
+        service_id: service1.id,
+        doctor_id: doctor3.id,
+      },
+    },
+    update: {},
+    create: {
+      service_id: service1.id,
+      doctor_id: doctor3.id,
+    },
+  });
+
+  // Service 2 (ECG Examination) - Only cardiologist
+  await prisma.service_doctors.upsert({
+    where: {
+      service_id_doctor_id: {
+        service_id: service2.id,
+        doctor_id: doctor2.id,
+      },
+    },
+    update: {},
+    create: {
+      service_id: service2.id,
+      doctor_id: doctor2.id,
+    },
+  });
+
+  // Service 3 (General Consultation for Clinic Munich)
+  await prisma.service_doctors.upsert({
+    where: {
+      service_id_doctor_id: {
+        service_id: service3.id,
+        doctor_id: doctor4.id,
+      },
+    },
+    update: {},
+    create: {
+      service_id: service3.id,
+      doctor_id: doctor4.id,
+    },
+  });
+
+  await prisma.service_doctors.upsert({
+    where: {
+      service_id_doctor_id: {
+        service_id: service3.id,
+        doctor_id: doctor6.id,
+      },
+    },
+    update: {},
+    create: {
+      service_id: service3.id,
+      doctor_id: doctor6.id,
+    },
+  });
+
+  logger.log('Service-doctor relationships created');
+
+  logger.log('Creating service-device relationships...');
+  // Service 2 (ECG) requires ECG device
+  await prisma.service_devices.upsert({
+    where: {
+      service_id_device_type: {
+        service_id: service2.id,
+        device_type: 'diagnostic',
+      },
+    },
+    update: {},
+    create: {
+      service_id: service2.id,
+      device_type: 'diagnostic',
+    },
+  });
+
+  logger.log('Service-device relationships created');
+
   logger.log('Creating patients...');
   const patient1 = await prisma.patient.upsert({
     where: { id: 1 },
@@ -325,6 +433,8 @@ async function main() {
   logger.log('- 3 Rooms');
   logger.log('- 2 Devices');
   logger.log('- 3 Services');
+  logger.log('- 6 Service-Doctor relationships');
+  logger.log('- 1 Service-Device relationship');
   logger.log('- 2 Patients');
   logger.log('- Working hours for 2 doctors');
 }

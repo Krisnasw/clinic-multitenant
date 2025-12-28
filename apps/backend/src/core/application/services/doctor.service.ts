@@ -8,14 +8,21 @@ export class DoctorService {
   constructor(private readonly doctorRepository: IDoctorRepository) {}
 
   async create(params: CreateDoctorParams) {
-    return await this.doctorRepository.save({
-      tenantId: params.tenantId,
-      firstName: params.firstName,
-      lastName: params.lastName,
-      email: params.email,
-      specialization: params.specialization,
-      isActive: params.isActive ?? true,
-    });
+    try {
+      return await this.doctorRepository.save({
+        tenantId: params.tenantId,
+        firstName: params.firstName,
+        lastName: params.lastName,
+        email: params.email,
+        specialization: params.specialization,
+        isActive: params.isActive ?? true,
+      });
+    } catch (error: any) {
+      if (error.code === 'P2002') {
+        throw new Error(`Doctor with email ${params.email} already exists`);
+      }
+      throw error;
+    }
   }
 
   async findAll(tenantId: number) {
@@ -35,15 +42,22 @@ export class DoctorService {
   async update(id: number, tenantId: number, params: UpdateDoctorParams) {
     const existing = await this.findById(id, tenantId);
 
-    return await this.doctorRepository.save({
-      id: existing.id,
-      tenantId: existing.tenantId,
-      firstName: params.firstName ?? existing.firstName,
-      lastName: params.lastName ?? existing.lastName,
-      email: params.email ?? existing.email,
-      specialization: params.specialization !== undefined ? params.specialization : existing.specialization,
-      isActive: params.isActive !== undefined ? params.isActive : existing.isActive,
-    });
+    try {
+      return await this.doctorRepository.save({
+        id: existing.id,
+        tenantId: existing.tenantId,
+        firstName: params.firstName ?? existing.firstName,
+        lastName: params.lastName ?? existing.lastName,
+        email: params.email ?? existing.email,
+        specialization: params.specialization !== undefined ? params.specialization : existing.specialization,
+        isActive: params.isActive !== undefined ? params.isActive : existing.isActive,
+      });
+    } catch (error: any) {
+      if (error.code === 'P2002') {
+        throw new Error(`Doctor with email ${params.email ?? existing.email} already exists`);
+      }
+      throw error;
+    }
   }
 
   async delete(id: number, tenantId: number) {
@@ -55,9 +69,9 @@ export class DoctorService {
     });
   }
 
-  async getSchedule(id: number, tenantId: number) {
+  async getSchedule(id: number, tenantId: number, from: Date, to: Date) {
     const doctor = await this.findById(id, tenantId);
 
-    return await this.doctorRepository.getSchedule(doctor.id, tenantId);
+    return await this.doctorRepository.getSchedule(doctor.id, tenantId, from, to);
   }
 }

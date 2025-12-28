@@ -36,6 +36,14 @@ export class AvailabilityQueryDto {
   doctorId?: number;
 
   @ApiProperty({
+    description: 'Optional array of doctor IDs to search for specific doctors (comma-separated)',
+    example: '1,2,3',
+    required: false,
+  })
+  @IsOptional()
+  doctorIds?: string;
+
+  @ApiProperty({
     description: 'Maximum number of slots to return',
     example: 3,
     default: 3,

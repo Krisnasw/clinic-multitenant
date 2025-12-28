@@ -1,0 +1,280 @@
+### Multi-Tenant Clinic Scheduling API - Test Requests
+### Use with REST Client extension in VS Code or any HTTP client
+
+@baseUrl = http://localhost:3001/api
+@tenantId = 1
+@contentType = application/json
+
+### ============================================================================
+### AVAILABILITY - Search for available slots
+### ============================================================================
+
+### Get availability for a service (next 3 slots)
+GET {{baseUrl}}/availability?serviceId=1&from=2025-12-29T08:00:00%2B01:00&to=2026-01-05T18:00:00%2B01:00
+X-Tenant-Id: {{tenantId}}
+
+### Get availability with specific doctors
+GET {{baseUrl}}/availability?serviceId=1&doctorIds=1,2&from=2025-12-29T08:00:00%2B01:00&to=2026-01-05T18:00:00%2B01:00&limit=5
+X-Tenant-Id: {{tenantId}}
+
+### Get availability for specific doctor
+GET {{baseUrl}}/availability/doctor/1?serviceId=1&from=2025-12-29T08:00:00%2B01:00&to=2026-01-05T18:00:00%2B01:00
+X-Tenant-Id: {{tenantId}}
+
+### ============================================================================
+### APPOINTMENTS - Create, Read, Cancel
+### ============================================================================
+
+### Create a new appointment
+POST {{baseUrl}}/appointments
+X-Tenant-Id: {{tenantId}}
+Content-Type: {{contentType}}
+
+{
+  "doctorId": 1,
+  "patientId": 1,
+  "serviceId": 1,
+  "roomId": 1,
+  "deviceIds": [],
+  "startsAt": "2026-01-05T14:00:00+01:00",
+  "endsAt": "2026-01-05T14:30:00+01:00",
+  "notes": "Regular checkup"
+}
+
+### Create appointment with idempotency key (prevents duplicates)
+POST {{baseUrl}}/appointments
+X-Tenant-Id: {{tenantId}}
+X-Idempotency-Key: 550e8400-e29b-41d4-a716-446655440000
+Content-Type: {{contentType}}
+
+{
+  "doctorId": 1,
+  "patientId": 1,
+  "serviceId": 1,
+  "roomId": 1,
+  "deviceIds": [],
+  "startsAt": "2026-01-06T10:00:00+01:00",
+  "endsAt": "2026-01-06T10:30:00+01:00",
+  "notes": "Follow-up appointment"
+}
+
+### Create appointment with devices
+POST {{baseUrl}}/appointments
+X-Tenant-Id: {{tenantId}}
+Content-Type: {{contentType}}
+
+{
+  "doctorId": 1,
+  "patientId": 2,
+  "serviceId": 2,
+  "roomId": 1,
+  "deviceIds": [1, 2],
+  "startsAt": "2026-01-07T09:00:00+01:00",
+  "endsAt": "2026-01-07T09:45:00+01:00",
+  "notes": "X-ray required"
+}
+
+### Get appointment by ID
+GET {{baseUrl}}/appointments/1
+X-Tenant-Id: {{tenantId}}
+
+### Query appointments by doctor and date range
+GET {{baseUrl}}/appointments?doctorId=1&from=2025-12-29T00:00:00%2B01:00&to=2026-01-05T23:59:59%2B01:00
+X-Tenant-Id: {{tenantId}}
+
+### Cancel appointment
+DELETE {{baseUrl}}/appointments/1
+X-Tenant-Id: {{tenantId}}
+
+### ============================================================================
+### DOCTORS - Manage doctors and schedules
+### ============================================================================
+
+### Get all doctors
+GET {{baseUrl}}/doctors
+X-Tenant-Id: {{tenantId}}
+
+### Get doctor by ID
+GET {{baseUrl}}/doctors/1
+X-Tenant-Id: {{tenantId}}
+
+### Get doctor schedule (calendar view)
+GET {{baseUrl}}/doctors/1/schedule?from=2025-12-29T00:00:00%2B01:00&to=2026-01-05T23:59:59%2B01:00
+X-Tenant-Id: {{tenantId}}
+
+### Create a new doctor
+POST {{baseUrl}}/doctors
+X-Tenant-Id: {{tenantId}}
+Content-Type: {{contentType}}
+
+{
+  "firstName": "Jane",
+  "lastName": "Smith",
+  "email": "jane.smith@clinic.com",
+  "specialization": "Cardiology",
+  "isActive": true
+}
+
+### Update doctor
+PUT {{baseUrl}}/doctors/1
+X-Tenant-Id: {{tenantId}}
+Content-Type: {{contentType}}
+
+{
+  "firstName": "John",
+  "lastName": "Doe",
+  "email": "john.doe@clinic.com",
+  "specialization": "General Practice",
+  "isActive": true
+}
+
+### Deactivate doctor (soft delete)
+DELETE {{baseUrl}}/doctors/1
+X-Tenant-Id: {{tenantId}}
+
+### ============================================================================
+### PATIENTS - Manage patients
+### ============================================================================
+
+### Get all patients
+GET {{baseUrl}}/patients
+X-Tenant-Id: {{tenantId}}
+
+### Get patient by ID
+GET {{baseUrl}}/patients/1
+X-Tenant-Id: {{tenantId}}
+
+### Create a new patient
+POST {{baseUrl}}/patients
+X-Tenant-Id: {{tenantId}}
+Content-Type: {{contentType}}
+
+{
+  "firstName": "Alice",
+  "lastName": "Johnson",
+  "email": "alice.johnson@email.com",
+  "phone": "+49123456789",
+  "dateOfBirth": "1985-05-15"
+}
+
+### Update patient
+PUT {{baseUrl}}/patients/1
+X-Tenant-Id: {{tenantId}}
+Content-Type: {{contentType}}
+
+{
+  "firstName": "Alice",
+  "lastName": "Johnson-Smith",
+  "email": "alice.johnson@email.com",
+  "phone": "+49123456789"
+}
+
+### ============================================================================
+### ERROR SCENARIOS - Test conflict detection
+### ============================================================================
+
+### Try to create overlapping appointment (should return 409 Conflict)
+POST {{baseUrl}}/appointments
+X-Tenant-Id: {{tenantId}}
+Content-Type: {{contentType}}
+
+{
+  "doctorId": 1,
+  "patientId": 2,
+  "serviceId": 1,
+  "roomId": 1,
+  "deviceIds": [],
+  "startsAt": "2026-01-05T14:15:00+01:00",
+  "endsAt": "2026-01-05T14:45:00+01:00",
+  "notes": "This should conflict with existing appointment"
+}
+
+### Try to book outside working hours (should return 400 Bad Request)
+POST {{baseUrl}}/appointments
+X-Tenant-Id: {{tenantId}}
+Content-Type: {{contentType}}
+
+{
+  "doctorId": 1,
+  "patientId": 1,
+  "serviceId": 1,
+  "roomId": 1,
+  "deviceIds": [],
+  "startsAt": "2026-01-05T20:00:00+01:00",
+  "endsAt": "2026-01-05T20:30:00+01:00",
+  "notes": "Outside working hours"
+}
+
+### Try to book during break (should return 409 Conflict)
+POST {{baseUrl}}/appointments
+X-Tenant-Id: {{tenantId}}
+Content-Type: {{contentType}}
+
+{
+  "doctorId": 1,
+  "patientId": 1,
+  "serviceId": 1,
+  "roomId": 1,
+  "deviceIds": [],
+  "startsAt": "2026-01-05T12:00:00+01:00",
+  "endsAt": "2026-01-05T12:30:00+01:00",
+  "notes": "During lunch break"
+}
+
+### Try to access another tenant's data (should return 404 or empty)
+GET {{baseUrl}}/appointments/1
+X-Tenant-Id: 999
+
+### ============================================================================
+### CONCURRENT BOOKING TEST
+### ============================================================================
+### Note: To test concurrent bookings, run these two requests simultaneously
+### in separate terminals using curl or similar tool
+
+### Request 1 (Terminal 1):
+# curl -X POST "http://localhost:3001/api/appointments" \
+#   -H "X-Tenant-Id: 1" \
+#   -H "Content-Type: application/json" \
+#   -d '{"doctorId":1,"patientId":1,"serviceId":1,"roomId":1,"deviceIds":[],"startsAt":"2026-01-08T10:00:00+01:00","endsAt":"2026-01-08T10:30:00+01:00"}'
+
+### Request 2 (Terminal 2 - run at the same time):
+# curl -X POST "http://localhost:3001/api/appointments" \
+#   -H "X-Tenant-Id: 1" \
+#   -H "Content-Type: application/json" \
+#   -d '{"doctorId":1,"patientId":2,"serviceId":1,"roomId":1,"deviceIds":[],"startsAt":"2026-01-08T10:00:00+01:00","endsAt":"2026-01-08T10:30:00+01:00"}'
+
+### Expected: One returns 201 Created, the other returns 409 Conflict
+
+### ============================================================================
+### IDEMPOTENCY TEST
+### ============================================================================
+### Run this request multiple times with the same idempotency key
+### All requests should return the same appointment (no duplicates)
+
+POST {{baseUrl}}/appointments
+X-Tenant-Id: {{tenantId}}
+X-Idempotency-Key: test-idempotency-12345
+Content-Type: {{contentType}}
+
+{
+  "doctorId": 1,
+  "patientId": 1,
+  "serviceId": 1,
+  "roomId": 1,
+  "deviceIds": [],
+  "startsAt": "2026-01-09T15:00:00+01:00",
+  "endsAt": "2026-01-09T15:30:00+01:00",
+  "notes": "Idempotency test"
+}
+
+### ============================================================================
+### PERFORMANCE TEST
+### ============================================================================
+
+### Search availability across 7 days (should complete in <300ms)
+GET {{baseUrl}}/availability?serviceId=1&from=2026-01-01T08:00:00%2B01:00&to=2026-01-07T18:00:00%2B01:00&limit=10
+X-Tenant-Id: {{tenantId}}
+
+### Get doctor schedule for a week (should complete in <500ms)
+GET {{baseUrl}}/doctors/1/schedule?from=2026-01-01T00:00:00%2B01:00&to=2026-01-07T23:59:59%2B01:00
+X-Tenant-Id: {{tenantId}}

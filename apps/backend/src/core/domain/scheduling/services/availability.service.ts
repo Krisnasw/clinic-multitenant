@@ -4,13 +4,14 @@ import { IServiceRepository } from '../../clinic/repositories/service.repository
 import { ITenantRepository } from '../../clinic/repositories/tenant.repository.interface';
 import { WorkingHoursService } from './working-hours.service';
 import { TimeSlot } from '../value-objects/time-slot';
-import { Resilient, WithFallback } from '../../../../common/decorators';
 
 export interface AvailableSlot {
   doctorId: number;
   startsAt: Date;
   endsAt: Date;
   doctorName?: string;
+  roomId?: number;
+  deviceIds?: number[];
 }
 
 export class AvailabilityService {
@@ -29,18 +30,19 @@ export class AvailabilityService {
    * - a = appointments per doctor per day (~10-20)
    * - d = number of days in search range
    */
-  @Resilient({
-    timeout: 5000, // 5 second timeout for user-facing API
-    maxRetries: 2,
-    errorThresholdPercentage: 50,
-  })
-  @WithFallback(() => []) // Return empty array on failure
+  // @Resilient({
+  //   timeout: 5000, // 5 second timeout for user-facing API
+  //   maxRetries: 2,
+  //   errorThresholdPercentage: 50,
+  // })
+  // @WithFallback(() => []) // Return empty array on failure
   async findAvailableSlots(
     serviceId: number,
     tenantId: number,
     from: Date,
     to: Date,
     limit: number = 3,
+    doctorIdsFilter?: number[],
   ): Promise<AvailableSlot[]> {
     // Get tenant timezone
     const tenant = await this.tenantRepository.findById(tenantId);
@@ -56,7 +58,13 @@ export class AvailabilityService {
     }
 
     // Get doctors who can perform this service
-    const eligibleDoctorIds = service.service_doctors?.map((sd: any) => sd.doctor_id) || [];
+    let eligibleDoctorIds = service.service_doctors?.map((sd: any) => sd.doctor_id) || [];
+    
+    // Filter by provided doctor IDs if specified
+    if (doctorIdsFilter && doctorIdsFilter.length > 0) {
+      eligibleDoctorIds = eligibleDoctorIds.filter((id: number) => doctorIdsFilter.includes(id));
+    }
+    
     if (eligibleDoctorIds.length === 0) {
       return [];
     }
@@ -94,10 +102,10 @@ export class AvailabilityService {
   /**
    * Get availability for a specific doctor
    */
-  @Resilient({
-    timeout: 5000,
-    maxRetries: 2,
-  })
+  // @Resilient({
+  //   timeout: 5000,
+  //   maxRetries: 2,
+  // })
   async getDoctorAvailability(
     doctorId: number,
     tenantId: number,

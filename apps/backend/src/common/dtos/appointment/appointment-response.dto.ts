@@ -129,4 +129,12 @@ export class AppointmentResponseDto {
   @ApiProperty({ example: 'Patient has allergies', required: false })
   @Expose()
   notes?: string;
+
+  @ApiProperty({ example: 5, description: 'Buffer time before appointment in minutes' })
+  @Expose()
+  bufferBeforeMin: number;
+
+  @ApiProperty({ example: 10, description: 'Buffer time after appointment in minutes' })
+  @Expose()
+  bufferAfterMin: number;
 }

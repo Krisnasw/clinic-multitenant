@@ -39,6 +39,9 @@ async function bootstrap() {
 
   app.useGlobalInterceptors(...globalInterceptors)
 
+  // Set global API prefix
+  app.setGlobalPrefix('api')
+
   app.enableCors({
     origin: configService.app.corsOrigin,
     credentials: true,

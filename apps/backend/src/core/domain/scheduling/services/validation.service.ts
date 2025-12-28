@@ -1,6 +1,8 @@
 import { TimeSlot } from '../value-objects/time-slot';
 import { IWorkingHoursRepository } from '../repositories/working-hours.repository.interface';
+import { ITenantRepository } from '../../clinic/repositories/tenant.repository.interface';
 import { ConflictResult } from '../../../../common/interfaces';
+import { toZonedTime } from 'date-fns-tz';
 
 export interface ServiceConfig {
   id: number;
@@ -17,6 +19,7 @@ export interface DoctorInfo {
 export class ValidationService {
   constructor(
     private readonly workingHoursRepository: IWorkingHoursRepository,
+    private readonly tenantRepository: ITenantRepository,
   ) { }
 
   /**
@@ -128,10 +131,20 @@ export class ValidationService {
     timeSlot: TimeSlot,
     doctor: DoctorInfo,
   ): Promise<ConflictResult> {
-    const weekday = timeSlot.start.getDay();
+    // Get tenant timezone
+    const tenant = await this.tenantRepository.findById(doctor.tenantId);
+    const timezone = tenant?.timezone || 'UTC';
+
+    // Convert appointment times to tenant timezone
+    const zonedStart = toZonedTime(timeSlot.start, timezone);
+    const zonedEnd = toZonedTime(timeSlot.end, timezone);
+
+    const weekday = zonedStart.getDay();
+    const isoWeekday = weekday === 0 ? 7 : weekday; // Convert Sunday from 0 to 7 for ISO weekday
+
     const workingHours = await this.workingHoursRepository.findByDoctorAndWeekday(
       doctor.id,
-      weekday === 0 ? 7 : weekday, // Convert Sunday from 0 to 7 for ISO weekday
+      isoWeekday,
     );
 
     if (!workingHours || workingHours.length === 0) {
@@ -147,8 +160,9 @@ export class ValidationService {
     }
 
     // Check if appointment falls within any working hours period
-    const appointmentStart = this.getTimeString(timeSlot.start);
-    const appointmentEnd = this.getTimeString(timeSlot.end);
+    // Use the zoned times for comparison
+    const appointmentStart = this.getTimeString(zonedStart);
+    const appointmentEnd = this.getTimeString(zonedEnd);
 
     const isWithinWorkingHours = workingHours.some((wh) => {
       const whStart = this.extractTimeString(wh.startTime);

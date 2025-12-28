@@ -27,4 +27,19 @@ export class TimeSlotDto {
     required: false,
   })
   doctorName?: string;
+
+  @ApiProperty({
+    description: 'Room ID for this slot',
+    example: 12,
+    required: false,
+  })
+  roomId?: number;
+
+  @ApiProperty({
+    description: 'Device IDs required for this slot',
+    example: [3],
+    type: [Number],
+    required: false,
+  })
+  deviceIds?: number[];
 }

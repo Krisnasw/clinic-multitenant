@@ -17,9 +17,9 @@ export class AppointmentRepository implements IAppointmentRepository {
             notes: appointment.notes,
             appointment_devices: {
               deleteMany: {},
-              create: appointment.deviceIds.map((deviceId: number) => ({
+              create: appointment.deviceIds?.map((deviceId: number) => ({
                 device_id: deviceId,
-              })),
+              })) || [],
             },
           },
         });

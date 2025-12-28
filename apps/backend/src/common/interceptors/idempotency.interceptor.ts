@@ -125,9 +125,9 @@ export class IdempotencyInterceptor implements NestInterceptor {
   }
 
   private isValidIdempotencyKey(key: string): boolean {
-    // Accept UUID format or any alphanumeric string with hyphens (min 16 chars)
+    // Accept UUID format or any alphanumeric string with hyphens/underscores (min 8 chars)
     const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    const generalRegex = /^[a-zA-Z0-9\-_]{16,128}$/;
+    const generalRegex = /^[a-zA-Z0-9\-_.]{8,128}$/;
 
     return uuidRegex.test(key) || generalRegex.test(key);
   }

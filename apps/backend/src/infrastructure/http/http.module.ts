@@ -73,10 +73,10 @@ const WORKING_HOURS_REPOSITORY = 'IWorkingHoursRepository';
     },
     {
       provide: ValidationService,
-      useFactory: (workingHoursRepo) => {
-        return new ValidationService(workingHoursRepo);
+      useFactory: (workingHoursRepo, tenantRepo) => {
+        return new ValidationService(workingHoursRepo, tenantRepo);
       },
-      inject: [WORKING_HOURS_REPOSITORY],
+      inject: [WORKING_HOURS_REPOSITORY, TENANT_REPOSITORY],
     },
     {
       provide: ConflictDetectionService,

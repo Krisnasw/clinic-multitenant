@@ -6,12 +6,13 @@ import {
   Delete,
   Param,
   Body,
+  Query,
   HttpCode,
   HttpStatus,
   ParseIntPipe,
   UseInterceptors,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiSecurity } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiSecurity, ApiQuery } from '@nestjs/swagger';
 import { DoctorService } from '../../../core/application/services/doctor.service';
 import { CreateDoctorDto } from '../../../common/dtos/doctor/create-doctor.dto';
 import { UpdateDoctorDto } from '../../../common/dtos/doctor/update-doctor.dto';
@@ -123,10 +124,53 @@ export class DoctorsController {
   }
 
   @Get(':id/schedule')
+  @ApiOperation({ summary: 'Get doctor schedule for a date range' })
+  @ApiParam({ name: 'id', description: 'Doctor ID', example: 1 })
+  @ApiQuery({ 
+    name: 'from', 
+    description: 'Start date/time (ISO 8601)', 
+    example: '2025-12-29T00:00:00+01:00',
+    required: true 
+  })
+  @ApiQuery({ 
+    name: 'to', 
+    description: 'End date/time (ISO 8601)', 
+    example: '2026-01-05T23:59:59+01:00',
+    required: true 
+  })
+  @ApiResponse({
+    status: HttpStatus.OK,
+    description: 'Doctor schedule retrieved successfully',
+  })
+  @ApiResponse({
+    status: HttpStatus.NOT_FOUND,
+    description: 'Doctor not found',
+  })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'Invalid date parameters',
+  })
   async getSchedule(
     @TenantId() tenantId: number,
     @Param('id', ParseIntPipe) id: number,
+    @Query('from') from: string,
+    @Query('to') to: string,
   ): Promise<any> {
-    return await this.doctorService.getSchedule(id, tenantId);
+    if (!from || !to) {
+      throw new Error('Both "from" and "to" query parameters are required');
+    }
+
+    const fromDate = new Date(from);
+    const toDate = new Date(to);
+
+    if (isNaN(fromDate.getTime()) || isNaN(toDate.getTime())) {
+      throw new Error('Invalid date format. Use ISO 8601 format (e.g., 2025-12-29T00:00:00+01:00)');
+    }
+
+    if (fromDate >= toDate) {
+      throw new Error('Start date must be before end date');
+    }
+
+    return await this.doctorService.getSchedule(id, tenantId, fromDate, toDate);
   }
 }

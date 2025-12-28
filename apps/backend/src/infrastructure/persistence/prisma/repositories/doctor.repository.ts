@@ -77,11 +77,34 @@ export class DoctorRepository implements IDoctorRepository {
     });
   }
 
-  async getSchedule(id: number, tenantId: number): Promise<any> {
+  async getSchedule(id: number, tenantId: number, from: Date, to: Date): Promise<any> {
     return await this.prisma.doctor.findFirst({
       where: { id, tenantId },
       include: {
-        appointments: true,
+        appointments: {
+          where: {
+            startsAt: {
+              gte: from,
+              lte: to,
+            },
+            status: {
+              not: 'cancelled',
+            },
+          },
+          include: {
+            patient: true,
+            service: true,
+            room: true,
+            appointment_devices: {
+              include: {
+                devices: true,
+              },
+            },
+          },
+          orderBy: {
+            startsAt: 'asc',
+          },
+        },
         workingHours: true,
       },
     });
