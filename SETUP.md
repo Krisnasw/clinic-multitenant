@@ -7,9 +7,8 @@ Complete setup instructions for the Multi-Tenant Clinic Scheduling System.
 1. [Prerequisites](#prerequisites)
 2. [Database Setup](#database-setup)
 3. [Backend Setup](#backend-setup)
-4. [Frontend Setup](#frontend-setup)
-5. [Verification](#verification)
-6. [Common Issues](#common-issues)
+4. [Verification](#verification)
+5. [Common Issues](#common-issues)
 
 ## Prerequisites
 
@@ -182,6 +181,8 @@ nano .env  # or use your preferred editor
 
 **For Docker Compose setup**, the defaults work:
 ```env
+# Database
+DATABASE_URL=postgresql://postgres:postgres@localhost:5432/clinic_scheduling
 DB_HOST=localhost
 DB_PORT=5432
 DB_USERNAME=postgres
@@ -190,13 +191,19 @@ DB_DATABASE=clinic_scheduling
 DB_LOGGING=false
 DB_SSL=false
 
+# Server
 PORT=3001
 HOST=0.0.0.0
 CORS_ORIGIN=http://localhost:5173
+
+# Swagger
+SWAGGER_ENABLED=true
+SWAGGER_PATH=docs
 ```
 
 **For remote database**, update accordingly:
 ```env
+DATABASE_URL=postgresql://user:password@host:5432/clinic_scheduling
 DB_HOST=your-db-host.com
 DB_PORT=5432
 DB_USERNAME=your-username
@@ -205,7 +212,17 @@ DB_DATABASE=clinic_scheduling
 DB_SSL=true
 ```
 
-### 3. Start Development Server
+### 3. Generate Prisma Client
+
+```bash
+# Generate Prisma client from schema
+bunx prisma generate
+
+# Or with npm
+npx prisma generate
+```
+
+### 4. Start Development Server
 
 ```bash
 # Development mode (with hot reload)
@@ -221,7 +238,7 @@ You should see:
 ✓ Swagger documentation: http://0.0.0.0:3001/docs
 ```
 
-### 4. Verify Backend
+### 5. Verify Backend
 
 Open your browser:
 - **API Health**: http://localhost:3001
@@ -232,90 +249,60 @@ Or use curl:
 # Health check
 curl http://localhost:3001
 
-# Get availability
-curl -X GET "http://localhost:3001/api/availability?service_id=1&from=2025-12-29T08:00:00%2B01:00&to=2026-01-05T18:00:00%2B01:00" \
+# Create a doctor
+curl -X POST "http://localhost:3001/doctors" \
+  -H "X-Tenant-Id: 1" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "firstName": "John",
+    "lastName": "Doe",
+    "email": "john.doe@clinic.com",
+    "specialization": "Cardiology"
+  }'
+
+# Get all doctors
+curl -X GET "http://localhost:3001/doctors" \
   -H "X-Tenant-Id: 1"
 ```
-
-## Frontend Setup
-
-### 1. Navigate to Frontend Directory
-
-```bash
-cd apps/frontend
-```
-
-### 2. Install Dependencies
-
-```bash
-bun install
-
-# Or with npm
-npm install
-```
-
-### 3. Configure Environment
-
-```bash
-# Copy example env file
-cp .env.example .env
-
-# Edit if needed (defaults should work)
-nano .env
-```
-
-Default configuration:
-```env
-VITE_API_URL=http://localhost:3001
-VITE_TENANT_ID=1
-```
-
-### 4. Start Development Server
-
-```bash
-bun run dev
-
-# Or with npm
-npm run dev
-```
-
-The frontend will be available at: http://localhost:5173
 
 ## Verification
 
 ### 1. Test API Endpoints
 
-Using the provided HTTP file (`apps/backend/test-api.http`):
-
-1. Open in VS Code with REST Client extension
-2. Click "Send Request" on each endpoint
-3. Verify responses
-
-Or use curl:
+Using curl:
 
 ```bash
-# Get availability
-curl -X GET "http://localhost:3001/api/availability?service_id=1&from=2025-12-29T08:00:00%2B01:00&to=2026-01-05T18:00:00%2B01:00" \
-  -H "X-Tenant-Id: 1"
-
-# Expected: 200 OK with available slots
-
-# Create appointment
-curl -X POST "http://localhost:3001/api/appointments" \
+# Create a patient
+curl -X POST "http://localhost:3001/patients" \
   -H "X-Tenant-Id: 1" \
   -H "Content-Type: application/json" \
   -d '{
-    "doctor_id": 1,
-    "patient_id": 1,
-    "service_id": 1,
-    "room_id": 1,
-    "starts_at": "2026-01-05T14:00:00+01:00"
+    "firstName": "Jane",
+    "lastName": "Smith",
+    "email": "jane.smith@example.com",
+    "phone": "+1234567890"
+  }'
+
+# Expected: 201 Created with patient details
+
+# Create an appointment
+curl -X POST "http://localhost:3001/appointments" \
+  -H "X-Tenant-Id: 1" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "doctorId": 1,
+    "patientId": 1,
+    "serviceId": 1,
+    "roomId": 1,
+    "deviceIds": [1],
+    "startsAt": "2026-01-05T14:00:00+01:00",
+    "endsAt": "2026-01-05T15:00:00+01:00"
   }'
 
 # Expected: 201 Created with appointment details
 
-# Get doctor schedule
-curl -X GET "http://localhost:3001/api/doctors/1/schedule?from=2025-12-29T00:00:00%2B01:00&to=2026-01-05T23:59:59%2B01:00" \
+# Get appointments
+curl -X GET "http://localhost:3001/appointments?doctorId=1&from=2026-01-01T00:00:00Z&to=2026-01-31T23:59:59Z" \
   -H "X-Tenant-Id: 1"
 
 # Expected: 200 OK with list of appointments
@@ -325,45 +312,47 @@ curl -X GET "http://localhost:3001/api/doctors/1/schedule?from=2025-12-29T00:00:
 
 ```bash
 # Try to create conflicting appointment
-curl -X POST "http://localhost:3001/api/appointments" \
+curl -X POST "http://localhost:3001/appointments" \
   -H "X-Tenant-Id: 1" \
   -H "Content-Type: application/json" \
   -d '{
-    "doctor_id": 1,
-    "patient_id": 2,
-    "service_id": 1,
-    "room_id": 1,
-    "starts_at": "2025-12-29T09:00:00+01:00"
+    "doctorId": 1,
+    "patientId": 2,
+    "serviceId": 1,
+    "roomId": 1,
+    "deviceIds": [1],
+    "startsAt": "2026-01-05T14:00:00+01:00",
+    "endsAt": "2026-01-05T15:00:00+01:00"
   }'
 
-# Expected: 409 Conflict with details about conflicting appointment
+# Expected: 400 Bad Request with conflict details
 ```
 
 ### 3. Test Multi-Tenant Isolation
 
 ```bash
 # Try to access Tenant 2's data with Tenant 1's ID
-curl -X GET "http://localhost:3001/api/doctors/5/schedule?from=2025-12-29T00:00:00%2B01:00&to=2026-01-05T23:59:59%2B01:00" \
-  -H "X-Tenant-Id: 1"
-
-# Expected: Empty array (doctor 5 belongs to tenant 2)
-
-# Access with correct tenant ID
-curl -X GET "http://localhost:3001/api/doctors/5/schedule?from=2025-12-29T00:00:00%2B01:00&to=2026-01-05T23:59:59%2B01:00" \
+curl -X GET "http://localhost:3001/doctors" \
   -H "X-Tenant-Id: 2"
 
-# Expected: 200 OK with appointments
+# Expected: Different set of doctors
+
+# Try to access without tenant ID
+curl -X GET "http://localhost:3001/doctors"
+
+# Expected: 500 Error (X-Tenant-Id header is required)
 ```
 
-### 4. Test Frontend
+### 4. Test Request ID Tracking
 
-1. Open http://localhost:5173
-2. Select a doctor from dropdown
-3. View calendar with existing appointments
-4. Click "New Booking" button
-5. Select service and see available slots
-6. Confirm booking
-7. Verify appointment appears in calendar
+```bash
+# Make a request and check logs
+curl -X GET "http://localhost:3001/doctors" \
+  -H "X-Tenant-Id: 1" \
+  -H "X-Request-Id: my-custom-id-123"
+
+# Check backend logs - should see "my-custom-id-123" in log output
+```
 
 ## Common Issues
 
@@ -421,30 +410,40 @@ CREATE EXTENSION IF NOT EXISTS btree_gist;
 \q
 ```
 
+### Issue: Prisma Client Not Generated
+
+**Error**: `Cannot find module '@prisma/client'`
+
+**Solutions**:
+```bash
+# Generate Prisma client
+cd apps/backend
+bunx prisma generate
+
+# Verify
+ls node_modules/@prisma/client
+
+# Restart dev server
+bun run start:dev
+```
+
 ### Issue: Exclusion Constraint Violation
 
 **Error**: `conflicting key value violates exclusion constraint`
 
 **This is expected behavior!** It means the conflict detection is working.
 
-The API should return 409 Conflict with details:
+The API should return 400 Bad Request with details:
 ```json
 {
-  "message": "Doctor is already booked...",
-  "conflictType": "doctor",
-  "conflictingAppointmentId": 123
+  "message": "Scheduling conflict detected",
+  "conflictType": "doctor"
 }
 ```
 
-### Issue: TypeORM Synchronize Warning
+### Issue: CORS Error
 
-**Warning**: `synchronize: true should not be used in production`
-
-**This is intentional.** We use `synchronize: false` and manage schema with SQL migrations.
-
-### Issue: CORS Error in Frontend
-
-**Error**: `Access to fetch at 'http://localhost:3001' from origin 'http://localhost:5173' has been blocked by CORS policy`
+**Error**: `Access to fetch has been blocked by CORS policy`
 
 **Solutions**:
 ```bash
@@ -485,10 +484,6 @@ docker-compose up
 # Terminal 2: Backend
 cd apps/backend
 bun run start:dev
-
-# Terminal 3: Frontend
-cd apps/frontend
-bun run dev
 ```
 
 ### Running Tests
@@ -500,15 +495,14 @@ bun test
 
 # Backend integration tests
 bun test:e2e
-
-# Frontend tests
-cd apps/frontend
-bun test
 ```
 
 ### Database Management
 
 ```bash
+# View Prisma Studio (database GUI)
+bunx prisma studio
+
 # View logs
 docker-compose logs -f postgres
 
@@ -543,26 +537,25 @@ bun run build
 
 ```bash
 cd apps/backend
+bunx prisma generate
 bun run build
 ```
 
-### 2. Build Frontend
-
-```bash
-cd apps/frontend
-bun run build
-```
-
-### 3. Set Production Environment Variables
+### 2. Set Production Environment Variables
 
 ```bash
 # Backend
-export DB_HOST=production-db-host
+export DATABASE_URL=postgresql://user:password@production-host:5432/clinic_scheduling
 export DB_SSL=true
 export PORT=3001
+export NODE_ENV=production
+```
 
-# Frontend
-export VITE_API_URL=https://api.yourdomain.com
+### 3. Run Migrations
+
+```bash
+# Deploy migrations to production
+bunx prisma migrate deploy
 ```
 
 ### 4. Start Production Server
@@ -571,10 +564,6 @@ export VITE_API_URL=https://api.yourdomain.com
 # Backend
 cd apps/backend
 bun run start:prod
-
-# Frontend (serve static files with nginx/caddy)
-cd apps/frontend/dist
-# Serve with your web server
 ```
 
 ## Next Steps
@@ -592,6 +581,7 @@ cd apps/frontend/dist
 - **Documentation**: See README.md and DESIGN.md
 - **API Docs**: http://localhost:3001/docs
 - **Database Schema**: apps/backend/db/RATIONALE.md
+- **Prisma Docs**: https://www.prisma.io/docs
 - **Issues**: Open a GitHub issue
 
 ## Useful Commands
@@ -604,18 +594,19 @@ docker-compose down -v            # Stop and remove volumes
 docker-compose logs -f postgres   # View logs
 psql -U postgres -d clinic_scheduling  # Connect to database
 
+# Prisma
+bunx prisma studio                # Open database GUI
+bunx prisma generate              # Generate Prisma client
+bunx prisma migrate dev           # Create and apply migration
+bunx prisma migrate deploy        # Deploy migrations to production
+bunx prisma db seed               # Run seed script
+
 # Backend
 bun run start:dev                 # Start dev server
 bun run build                     # Build for production
 bun run start:prod                # Start production server
 bun test                          # Run tests
 bun run lint                      # Lint code
-
-# Frontend
-bun run dev                       # Start dev server
-bun run build                     # Build for production
-bun run preview                   # Preview production build
-bun test                          # Run tests
 ```
 
 ---

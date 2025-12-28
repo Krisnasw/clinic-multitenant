@@ -1,6 +1,6 @@
 # Multi-Tenant Clinic Scheduling System
 
-A production-grade scheduling system for multi-clinic practice management with robust conflict detection, availability search, and a clean React UI.
+A production-grade scheduling system for multi-clinic practice management with robust conflict detection, availability search, and comprehensive REST API.
 
 ## 🎯 Overview
 
@@ -14,28 +14,35 @@ This system handles **50k bookings/day** with peak traffic from 09:00-11:00, ens
 - ✅ **Optimized availability search** - O(n × log(a) × d) algorithm
 - ✅ **Timezone support** - Europe/Berlin with proper DST handling
 - ✅ **RESTful API** with OpenAPI/Swagger documentation
-- ✅ **Clean React UI** with calendar view and booking flow
+- ✅ **Request ID tracking** - Full request tracing with nestjs-cls
+- ✅ **Clean Architecture** - Domain-driven design with repository pattern
 
 ## 📁 Project Structure
 
 ```
 multitenant/
 ├── apps/
-│   ├── backend/          # NestJS backend with Fastify
-│   │   ├── src/
-│   │   │   ├── appointments/    # Appointment module
-│   │   │   ├── entities/        # TypeORM entities
-│   │   │   ├── common/          # Guards, decorators
-│   │   │   └── config/          # Configuration
-│   │   ├── db/
-│   │   │   ├── ddl.sql          # Database schema
-│   │   │   ├── seed.sql         # Sample data
-│   │   │   └── RATIONALE.md     # Design decisions
-│   │   └── test-api.http        # API test file
-│   └── frontend/         # React frontend (TODO)
-├── docker-compose.yml    # PostgreSQL setup
-├── DESIGN.md            # Architecture & design document
-└── README.md            # This file
+│   └── backend/              # NestJS backend with Fastify
+│       ├── src/
+│       │   ├── core/
+│       │   │   ├── application/      # Application services
+│       │   │   └── domain/           # Domain logic & interfaces
+│       │   ├── infrastructure/
+│       │   │   ├── http/             # Controllers & DTOs
+│       │   │   └── persistence/      # Prisma repositories
+│       │   ├── common/               # Guards, decorators, interceptors
+│       │   └── shared/               # Shared modules (Redis, telemetry)
+│       ├── prisma/
+│       │   ├── schema.prisma         # Prisma schema
+│       │   └── seed.ts               # Seed data
+│       └── db/
+│           ├── ddl.sql               # Database schema
+│           ├── seed.sql              # Sample data
+│           └── RATIONALE.md          # Design decisions
+├── docker-compose.yml        # PostgreSQL setup
+├── DESIGN.md                 # Architecture & design document
+├── SETUP.md                  # Setup instructions
+└── README.md                 # This file
 ```
 
 ## 🚀 Quick Start
@@ -54,6 +61,7 @@ git clone <repository-url>
 cd multitenant
 
 # Install dependencies
+cd apps/backend
 bun install
 ```
 
@@ -85,7 +93,14 @@ cp .env.example .env
 # Edit .env if needed (defaults work with Docker Compose)
 ```
 
-### 4. Start Backend
+### 4. Generate Prisma Client
+
+```bash
+cd apps/backend
+bunx prisma generate
+```
+
+### 5. Start Backend
 
 ```bash
 cd apps/backend
@@ -96,39 +111,50 @@ The API will be available at:
 - **API**: http://localhost:3001
 - **Swagger Docs**: http://localhost:3001/docs
 
-### 5. Test the API
+### 6. Test the API
 
 Open http://localhost:3001/docs in your browser to explore the API with Swagger UI.
 
-Or use the provided HTTP file:
+Or use curl:
 
 ```bash
-# Open apps/backend/test-api.http in VS Code with REST Client extension
-# Or use curl:
-
-# Get availability
-curl -X GET "http://localhost:3001/api/availability?service_id=1&from=2025-12-29T08:00:00%2B01:00&to=2026-01-05T18:00:00%2B01:00" \
-  -H "X-Tenant-Id: 1"
-
-# Create appointment
-curl -X POST "http://localhost:3001/api/appointments" \
+# Create a doctor
+curl -X POST "http://localhost:3001/doctors" \
   -H "X-Tenant-Id: 1" \
   -H "Content-Type: application/json" \
   -d '{
-    "doctor_id": 1,
-    "patient_id": 1,
-    "service_id": 1,
-    "room_id": 1,
-    "starts_at": "2026-01-05T14:00:00+01:00"
+    "firstName": "John",
+    "lastName": "Doe",
+    "email": "john.doe@clinic.com",
+    "specialization": "Cardiology"
+  }'
+
+# Get all doctors
+curl -X GET "http://localhost:3001/doctors" \
+  -H "X-Tenant-Id: 1"
+
+# Create an appointment
+curl -X POST "http://localhost:3001/appointments" \
+  -H "X-Tenant-Id: 1" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "doctorId": 1,
+    "patientId": 1,
+    "serviceId": 1,
+    "roomId": 1,
+    "deviceIds": [1],
+    "startsAt": "2026-01-05T14:00:00+01:00",
+    "endsAt": "2026-01-05T15:00:00+01:00"
   }'
 ```
 
 ## 📚 Documentation
 
 - **[DESIGN.md](./DESIGN.md)** - Architecture, algorithms, and design decisions
+- **[SETUP.md](./SETUP.md)** - Detailed setup instructions
 - **[apps/backend/db/RATIONALE.md](./apps/backend/db/RATIONALE.md)** - Database schema rationale
-- **[apps/backend/README.md](./apps/backend/README.md)** - Backend setup and API docs
 - **[Swagger UI](http://localhost:3001/docs)** - Interactive API documentation
+- **[CLS_USAGE.md](./apps/backend/CLS_USAGE.md)** - Request ID tracking guide
 
 ## 🏗️ Architecture
 
@@ -136,17 +162,11 @@ curl -X POST "http://localhost:3001/api/appointments" \
 
 - **Framework**: NestJS 11 with Fastify
 - **Database**: PostgreSQL 16 with btree_gist extension
-- **ORM**: TypeORM
+- **ORM**: Prisma 6.1
 - **Validation**: class-validator, class-transformer
 - **Documentation**: Swagger/OpenAPI
+- **Request Tracking**: nestjs-cls for request ID
 - **Runtime**: Bun (Node.js compatible)
-
-### Frontend Stack (TODO)
-
-- **Framework**: React 18 with TypeScript
-- **Build**: Vite
-- **Styling**: Tailwind CSS
-- **Date handling**: date-fns with timezone support
 
 ### Database Design
 
@@ -184,16 +204,23 @@ Checks for conflicts with:
 - Break conflicts (scheduled breaks)
 - Working hours validation
 
-### 3. Availability Search
+### 3. Request ID Tracking
 
-Optimized algorithm finds next 3 available slots:
-- **Complexity**: O(n × log(a) × d)
-  - n = number of doctors
-  - a = appointments per doctor per day (~10-20)
-  - d = number of days in search range
-- **Performance**: <300ms for 1-7 day window
+Every request gets a unique ID for tracing:
+- Automatically generated UUID for each request
+- Client can provide custom ID via `X-Request-Id` header
+- Available throughout request lifecycle via `nestjs-cls`
+- Included in all logs for debugging and monitoring
 
-### 4. Timezone Handling
+### 4. Clean Architecture
+
+Follows domain-driven design principles:
+- **Controllers**: HTTP layer, DTOs, validation
+- **Services**: Business logic, orchestration
+- **Repositories**: Data access, Prisma queries
+- **Domain**: Value objects, interfaces
+
+### 5. Timezone Handling
 
 - Store all timestamps in UTC
 - Accept/return ISO 8601 with timezone
@@ -256,7 +283,7 @@ bun test:cov
 
 ### SQL Injection Prevention
 
-- Parameterized queries (TypeORM)
+- Parameterized queries (Prisma)
 - Input validation (class-validator)
 - No raw SQL with user input
 
@@ -269,28 +296,38 @@ bun test:cov
 ### Audit Trail
 
 - `created_at`, `updated_at` on all tables
-- Track who created/modified appointments
+- Request ID tracking for all operations
 - Consider separate `audit_log` table for sensitive operations
 
 ## 📝 API Endpoints
 
-### Appointments
-
-```
-POST   /api/appointments          Create appointment
-DELETE /api/appointments/:id      Cancel appointment
-```
-
-### Availability
-
-```
-GET    /api/availability           Search available slots
-```
-
 ### Doctors
 
 ```
-GET    /api/doctors/:id/schedule   Get doctor schedule
+POST   /doctors                    Create doctor
+GET    /doctors                    Get all doctors
+GET    /doctors/:id                Get doctor by ID
+PUT    /doctors/:id                Update doctor
+DELETE /doctors/:id                Delete doctor (soft delete)
+```
+
+### Patients
+
+```
+POST   /patients                   Create patient
+GET    /patients                   Get all patients
+GET    /patients/:id               Get patient by ID
+PUT    /patients/:id               Update patient
+DELETE /patients/:id               Delete patient
+```
+
+### Appointments
+
+```
+POST   /appointments               Create appointment
+GET    /appointments/:id           Get appointment by ID
+GET    /appointments               Query appointments
+DELETE /appointments/:id           Cancel appointment
 ```
 
 All endpoints require `X-Tenant-Id` header for multi-tenant isolation.
@@ -308,6 +345,19 @@ docker-compose logs postgres
 
 # Restart database
 docker-compose restart postgres
+```
+
+### Prisma Client Issues
+
+```bash
+# Regenerate Prisma client
+bunx prisma generate
+
+# Reset database
+bunx prisma migrate reset
+
+# View database in Prisma Studio
+bunx prisma studio
 ```
 
 ### Exclusion Constraint Errors
@@ -339,6 +389,7 @@ AND starts_at >= '2025-12-29' AND starts_at < '2026-01-05';
 
 ```bash
 # Database
+DATABASE_URL=postgresql://user:password@host:5432/clinic_scheduling
 DB_HOST=your-db-host
 DB_PORT=5432
 DB_USERNAME=your-username
@@ -355,6 +406,7 @@ CORS_ORIGIN=https://your-frontend.com
 
 ```bash
 cd apps/backend
+bunx prisma generate
 bun run build
 bun run start:prod
 ```
@@ -367,6 +419,7 @@ WORKDIR /app
 COPY package.json bun.lock ./
 RUN bun install --production
 COPY . .
+RUN bunx prisma generate
 RUN bun run build
 CMD ["bun", "run", "start:prod"]
 ```

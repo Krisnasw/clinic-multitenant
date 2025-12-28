@@ -25,9 +25,10 @@ This document outlines the design decisions, trade-offs, and implementation deta
 
 **Backend:**
 - NestJS 11 with Fastify (faster than Express)
-- TypeORM for database access
+- Prisma 6.1 for database access
 - PostgreSQL 16 with btree_gist extension
 - Swagger/OpenAPI for documentation
+- nestjs-cls for request tracking
 - Bun runtime (faster than Node.js)
 
 **Frontend:**
@@ -355,9 +356,10 @@ expect(result1.status === 409 || result2.status === 409).toBe(true);
 ### 9.1 SQL Injection
 
 **Prevention:**
-- Parameterized queries (TypeORM)
+- Parameterized queries (Prisma)
 - Input validation (class-validator)
 - No raw SQL with user input
+- Prisma's type-safe query builder
 
 ### 9.2 Tenant Isolation
 
