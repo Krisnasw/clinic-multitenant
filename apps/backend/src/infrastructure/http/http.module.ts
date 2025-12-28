@@ -18,6 +18,8 @@ import { ValidationService } from '../../core/domain/scheduling/services/validat
 import { AvailabilityService } from '../../core/domain/scheduling/services/availability.service';
 import { WorkingHoursService } from '../../core/domain/scheduling/services/working-hours.service';
 import { BreakRepository } from '../persistence/prisma/repositories/break.repository';
+import { ServicesController } from './controllers/service.controller';
+import { ClinicServiceService } from 'src/core/application/services/clinic-service.service';
 
 const APPOINTMENT_REPOSITORY = 'IAppointmentRepository';
 const BREAK_REPOSITORY = 'IBreakRepository';
@@ -34,6 +36,7 @@ const WORKING_HOURS_REPOSITORY = 'IWorkingHoursRepository';
     AvailabilityController,
     DoctorsController,
     PatientsController,
+    ServicesController,
   ],
   providers: [
     {
@@ -134,6 +137,13 @@ const WORKING_HOURS_REPOSITORY = 'IWorkingHoursRepository';
         return new PatientService(patientRepo);
       },
       inject: [PATIENT_REPOSITORY],
+    },
+    {
+      provide: ClinicServiceService,
+      useFactory: (serviceRepo) => {
+        return new ClinicServiceService(serviceRepo);
+      },
+      inject: [SERVICE_REPOSITORY],
     },
   ],
 })

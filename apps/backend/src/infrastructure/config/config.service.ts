@@ -52,7 +52,7 @@ export class ConfigService {
       host: this.get('HOST') || '0.0.0.0',
       prefix: this.get('API_PREFIX') || 'api',
       timezone: this.get('APP_TIMEZONE') || 'Europe/Berlin',
-      corsOrigin: this.get('CORS_ORIGIN') || 'http://localhost:5173',
+      corsOrigin: this.get('CORS_ORIGIN') || 'http://localhost:3000',
     };
   }
 

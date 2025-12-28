@@ -38,6 +38,7 @@ describe('AvailabilityService', () => {
       findByTenant: jest.fn(),
       findByDoctor: jest.fn(),
       findActiveServices: jest.fn(),
+      findDoctorsByService: jest.fn(),
     };
 
     mockTenantRepository = {

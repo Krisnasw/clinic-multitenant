@@ -90,6 +90,7 @@ export class AvailabilityService {
         bufferBefore,
         bufferAfter,
         limit - availableSlots.length,
+        service.requiresDevice,
       );
 
       availableSlots.push(...doctorSlots);
@@ -148,6 +149,7 @@ export class AvailabilityService {
     bufferBefore: number,
     bufferAfter: number,
     limit: number,
+    requiresDevice: boolean = false,
   ): Promise<AvailableSlot[]> {
     const availableSlots: AvailableSlot[] = [];
     const totalDuration = slotDuration + bufferBefore + bufferAfter;
@@ -218,10 +220,15 @@ export class AvailabilityService {
         const appointmentStart = new Date(gap.start.getTime() + bufferBefore * 60000);
         const appointmentEnd = new Date(appointmentStart.getTime() + slotDuration * 60000);
 
+        // TODO: Implement proper device availability checking
+        // For now, assign a default device if service requires one
+        const deviceIds = requiresDevice ? [1] : [];
+
         availableSlots.push({
           doctorId,
           startsAt: appointmentStart,
           endsAt: appointmentEnd,
+          deviceIds,
         });
       }
     }

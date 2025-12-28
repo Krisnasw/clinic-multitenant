@@ -4,4 +4,5 @@ export interface IServiceRepository {
   findByTenant(tenantId: number): Promise<any[]>;
   findByDoctor(doctorId: number, tenantId: number): Promise<any[]>;
   findActiveServices(tenantId: number): Promise<any[]>;
+  findDoctorsByService(serviceId: number, tenantId: number): Promise<any[]>;
 }
