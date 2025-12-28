@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { AppointmentsController } from './controllers/appointments.controller';
+import { AvailabilityController } from './controllers/availability.controller';
 import { DoctorsController } from './controllers/doctors.controller';
 import { PatientsController } from './controllers/patients.controller';
 import { PrismaModule } from '../persistence/prisma/prisma.module';
@@ -9,18 +10,27 @@ import { PatientService } from '../../core/application/services/patient.service'
 import { AppointmentRepository } from '../persistence/prisma/repositories/appointment.repository';
 import { DoctorRepository } from '../persistence/prisma/repositories/doctor.repository';
 import { PatientRepository } from '../persistence/prisma/repositories/patient.repository';
+import { ServiceRepository } from '../persistence/prisma/repositories/service.repository';
+import { TenantRepository } from '../persistence/prisma/repositories/tenant.repository';
+import { WorkingHoursRepository } from '../persistence/prisma/repositories/working-hours.repository';
 import { ConflictDetectionService } from '../../core/domain/scheduling/services/conflict-detection.service';
+import { AvailabilityService } from '../../core/domain/scheduling/services/availability.service';
+import { WorkingHoursService } from '../../core/domain/scheduling/services/working-hours.service';
 import { BreakRepository } from '../persistence/prisma/repositories/break.repository';
 
 const APPOINTMENT_REPOSITORY = 'IAppointmentRepository';
 const BREAK_REPOSITORY = 'IBreakRepository';
 const DOCTOR_REPOSITORY = 'IDoctorRepository';
 const PATIENT_REPOSITORY = 'IPatientRepository';
+const SERVICE_REPOSITORY = 'IServiceRepository';
+const TENANT_REPOSITORY = 'ITenantRepository';
+const WORKING_HOURS_REPOSITORY = 'IWorkingHoursRepository';
 
 @Module({
   imports: [PrismaModule],
   controllers: [
     AppointmentsController,
+    AvailabilityController,
     DoctorsController,
     PatientsController,
   ],
@@ -42,11 +52,49 @@ const PATIENT_REPOSITORY = 'IPatientRepository';
       useClass: PatientRepository,
     },
     {
+      provide: SERVICE_REPOSITORY,
+      useClass: ServiceRepository,
+    },
+    {
+      provide: TENANT_REPOSITORY,
+      useClass: TenantRepository,
+    },
+    {
+      provide: WORKING_HOURS_REPOSITORY,
+      useClass: WorkingHoursRepository,
+    },
+    {
+      provide: WorkingHoursService,
+      useFactory: (workingHoursRepo) => {
+        return new WorkingHoursService(workingHoursRepo);
+      },
+      inject: [WORKING_HOURS_REPOSITORY],
+    },
+    {
       provide: ConflictDetectionService,
       useFactory: (appointmentRepo, breakRepo) => {
         return new ConflictDetectionService(appointmentRepo, breakRepo);
       },
       inject: [APPOINTMENT_REPOSITORY, BREAK_REPOSITORY],
+    },
+    {
+      provide: AvailabilityService,
+      useFactory: (appointmentRepo, breakRepo, serviceRepo, tenantRepo, workingHoursService) => {
+        return new AvailabilityService(
+          appointmentRepo,
+          breakRepo,
+          serviceRepo,
+          tenantRepo,
+          workingHoursService,
+        );
+      },
+      inject: [
+        APPOINTMENT_REPOSITORY,
+        BREAK_REPOSITORY,
+        SERVICE_REPOSITORY,
+        TENANT_REPOSITORY,
+        WorkingHoursService,
+      ],
     },
     {
       provide: AppointmentApplicationService,

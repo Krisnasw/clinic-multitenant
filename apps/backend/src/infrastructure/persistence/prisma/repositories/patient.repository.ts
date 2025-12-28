@@ -20,45 +20,53 @@ export class PatientRepository implements IPatientRepository {
   }
 
   async save(patient: any) {
-    if (patient.id !== undefined && patient.id !== null) {
-      const updated = await this.prisma.patient.updateMany({
-        where: { id: patient.id, tenantId: patient.tenantId },
-        data: {
+    return await this.prisma.$transaction(async (tx) => {
+      if (patient.id !== undefined && patient.id !== null) {
+        const updated = await tx.patient.updateMany({
+          where: { id: patient.id, tenantId: patient.tenantId },
+          data: {
+            firstName: patient.firstName,
+            lastName: patient.lastName,
+            email: patient.email,
+            phone: patient.phone,
+            dateOfBirth: patient.dateOfBirth,
+          },
+        });
+
+        if (updated.count === 0) {
+          throw new Error('Patient not found');
+        }
+
+        return await tx.patient.findFirst({
+          where: { id: patient.id, tenantId: patient.tenantId },
+        });
+      } else {
+        // Explicitly create data object without id
+        const createData = {
+          tenantId: patient.tenantId,
           firstName: patient.firstName,
           lastName: patient.lastName,
-          email: patient.email,
-          phone: patient.phone,
-          dateOfBirth: patient.dateOfBirth,
-        },
-      });
+          email: patient.email || null,
+          phone: patient.phone || null,
+          dateOfBirth: patient.dateOfBirth || null,
+        };
 
-      if (updated.count === 0) {
-        throw new Error('Patient not found');
+        return await tx.patient.create({
+          data: createData,
+        });
       }
-
-      return await this.findById(patient.id, patient.tenantId);
-    } else {
-      const { id, ...dataWithoutId } = patient;
-      return await this.prisma.patient.create({
-        data: {
-          tenantId: dataWithoutId.tenantId,
-          firstName: dataWithoutId.firstName,
-          lastName: dataWithoutId.lastName,
-          email: dataWithoutId.email,
-          phone: dataWithoutId.phone,
-          dateOfBirth: dataWithoutId.dateOfBirth,
-        },
-      });
-    }
+    });
   }
 
   async delete(id: number, tenantId: number) {
-    const result = await this.prisma.patient.deleteMany({
-      where: { id, tenantId },
-    });
+    await this.prisma.$transaction(async (tx) => {
+      const result = await tx.patient.deleteMany({
+        where: { id, tenantId },
+      });
 
-    if (result.count === 0) {
-      throw new Error('Patient not found');
-    }
+      if (result.count === 0) {
+        throw new Error('Patient not found');
+      }
+    });
   }
 }

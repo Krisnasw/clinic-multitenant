@@ -25,32 +25,40 @@ export class BreakRepository implements IBreakRepository {
   }
 
   async save(entity: any) {
-    if (entity.id) {
-      return await this.prisma.break.update({
-        where: { id: entity.id },
-        data: {
-          startsAt: entity.startsAt,
-          endsAt: entity.endsAt,
-          reason: entity.reason,
-        },
-      });
-    } else {
-      return await this.prisma.break.create({
-        data: {
-          tenantId: entity.tenantId,
-          resourceType: entity.resourceType as any,
-          resourceId: entity.resourceId,
-          startsAt: entity.startsAt,
-          endsAt: entity.endsAt,
-          reason: entity.reason,
-        },
-      });
-    }
+    return await this.prisma.$transaction(async (tx) => {
+      if (entity.id) {
+        return await tx.break.update({
+          where: { id: entity.id },
+          data: {
+            startsAt: entity.startsAt,
+            endsAt: entity.endsAt,
+            reason: entity.reason,
+          },
+        });
+      } else {
+        return await tx.break.create({
+          data: {
+            tenantId: entity.tenantId,
+            resourceType: entity.resourceType as any,
+            resourceId: entity.resourceId,
+            startsAt: entity.startsAt,
+            endsAt: entity.endsAt,
+            reason: entity.reason,
+          },
+        });
+      }
+    });
   }
 
   async delete(id: number, tenantId: number) {
-    await this.prisma.break.delete({
-      where: { id, tenantId },
+    await this.prisma.$transaction(async (tx) => {
+      const result = await tx.break.deleteMany({
+        where: { id, tenantId },
+      });
+
+      if (result.count === 0) {
+        throw new Error('Break not found');
+      }
     });
   }
 }

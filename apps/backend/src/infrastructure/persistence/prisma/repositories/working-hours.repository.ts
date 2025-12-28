@@ -25,25 +25,37 @@ export class WorkingHoursRepository implements IWorkingHoursRepository {
     });
   }
 
+  async findByDoctorIds(doctorIds: number[]) {
+    return await this.prisma.workingHours.findMany({
+      where: {
+        doctorId: { in: doctorIds },
+        isActive: true,
+      },
+      orderBy: [{ doctorId: 'asc' }, { weekday: 'asc' }],
+    });
+  }
+
   async save(entity: any) {
-    if (entity.id) {
-      return await this.prisma.workingHours.update({
-        where: { id: entity.id },
-        data: {
-          isActive: entity.isActive,
-        },
-      });
-    } else {
-      return await this.prisma.workingHours.create({
-        data: {
-          tenantId: entity.tenantId,
-          doctorId: entity.doctorId,
-          weekday: entity.weekday,
-          startTime: entity.startTime,
-          endTime: entity.endTime,
-          isActive: entity.isActive,
-        },
-      });
-    }
+    return await this.prisma.$transaction(async (tx) => {
+      if (entity.id) {
+        return await tx.workingHours.update({
+          where: { id: entity.id },
+          data: {
+            isActive: entity.isActive,
+          },
+        });
+      } else {
+        return await tx.workingHours.create({
+          data: {
+            tenantId: entity.tenantId,
+            doctorId: entity.doctorId,
+            weekday: entity.weekday,
+            startTime: entity.startTime,
+            endTime: entity.endTime,
+            isActive: entity.isActive,
+          },
+        });
+      }
+    });
   }
 }
