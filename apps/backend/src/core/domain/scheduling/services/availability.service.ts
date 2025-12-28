@@ -1,6 +1,7 @@
 import { IAppointmentRepository } from '../repositories/appointment.repository.interface';
 import { IBreakRepository, ResourceType } from '../repositories/break.repository.interface';
 import { IServiceRepository } from '../../clinic/repositories/service.repository.interface';
+import { ITenantRepository } from '../../clinic/repositories/tenant.repository.interface';
 import { WorkingHoursService } from './working-hours.service';
 import { TimeSlot } from '../value-objects/time-slot';
 
@@ -16,6 +17,7 @@ export class AvailabilityService {
     private readonly appointmentRepository: IAppointmentRepository,
     private readonly breakRepository: IBreakRepository,
     private readonly serviceRepository: IServiceRepository,
+    private readonly tenantRepository: ITenantRepository,
     private readonly workingHoursService: WorkingHoursService,
   ) {}
 
@@ -33,8 +35,15 @@ export class AvailabilityService {
     to: Date,
     limit: number = 3,
   ): Promise<AvailableSlot[]> {
+    // Get tenant timezone
+    const tenant = await this.tenantRepository.findById(tenantId);
+    if (!tenant) {
+      throw new Error('Tenant not found');
+    }
+    const timezone = tenant.timezone || 'UTC';
+
     // Get service details with eligible doctors
-    const service = await this.serviceRepository.findById(serviceId, tenantId);
+    const service = await this.serviceRepository.findByIdWithDoctors(serviceId, tenantId);
     if (!service) {
       throw new Error('Service not found');
     }
@@ -59,6 +68,7 @@ export class AvailabilityService {
       const doctorSlots = await this.findDoctorAvailability(
         doctorId,
         tenantId,
+        timezone,
         from,
         to,
         slotDuration,
@@ -86,9 +96,17 @@ export class AvailabilityService {
     bufferBefore: number = 0,
     bufferAfter: number = 0,
   ): Promise<AvailableSlot[]> {
+    // Get tenant timezone
+    const tenant = await this.tenantRepository.findById(tenantId);
+    if (!tenant) {
+      throw new Error('Tenant not found');
+    }
+    const timezone = tenant.timezone || 'UTC';
+
     return this.findDoctorAvailability(
       doctorId,
       tenantId,
+      timezone,
       from,
       to,
       slotDuration,
@@ -104,6 +122,7 @@ export class AvailabilityService {
   private async findDoctorAvailability(
     doctorId: number,
     tenantId: number,
+    timezone: string,
     from: Date,
     to: Date,
     slotDuration: number,
@@ -115,7 +134,7 @@ export class AvailabilityService {
     const totalDuration = slotDuration + bufferBefore + bufferAfter;
 
     // Get working days in range
-    const workingDays = await this.workingHoursService.getWorkingDaysInRange(doctorId, from, to);
+    const workingDays = await this.workingHoursService.getWorkingDaysInRange(doctorId, from, to, timezone);
 
     for (const day of workingDays) {
       if (availableSlots.length >= limit) {
@@ -123,7 +142,7 @@ export class AvailabilityService {
       }
 
       // Get working hours for this day
-      const workingHours = await this.workingHoursService.getWorkingHoursForDate(doctorId, day);
+      const workingHours = await this.workingHoursService.getWorkingHoursForDate(doctorId, day, timezone);
       if (!workingHours) {
         continue;
       }
@@ -249,10 +268,18 @@ export class AvailabilityService {
     bufferBefore: number = 0,
     bufferAfter: number = 0,
   ): Promise<{ isAvailable: boolean; reason?: string }> {
+    // Get tenant timezone
+    const tenant = await this.tenantRepository.findById(tenantId);
+    if (!tenant) {
+      throw new Error('Tenant not found');
+    }
+    const timezone = tenant.timezone || 'UTC';
+
     // Check working hours
     const isWithinWorkingHours = await this.workingHoursService.isWithinWorkingHours(
       doctorId,
       timeSlot,
+      timezone,
     );
 
     if (!isWithinWorkingHours) {

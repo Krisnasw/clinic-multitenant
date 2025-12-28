@@ -1,23 +1,35 @@
 import { IWorkingHoursRepository } from '../repositories/working-hours.repository.interface';
 import { TimeSlot } from '../value-objects/time-slot';
+import { toZonedTime, fromZonedTime } from 'date-fns-tz';
+import { setHours, setMinutes, setSeconds } from 'date-fns';
 
 export class WorkingHoursService {
   constructor(private readonly workingHoursRepository: IWorkingHoursRepository) {}
 
   /**
    * Get working hours for a specific doctor on a specific date
+   * @param doctorId - Doctor ID
+   * @param date - Date in UTC
+   * @param timezone - Tenant timezone (e.g., 'Europe/Berlin')
    */
-  async getWorkingHoursForDate(doctorId: number, date: Date): Promise<{ start: Date; end: Date } | null> {
-    const weekday = date.getDay(); // 0 = Sunday, 6 = Saturday
+  async getWorkingHoursForDate(
+    doctorId: number,
+    date: Date,
+    timezone: string,
+  ): Promise<{ start: Date; end: Date } | null> {
+    const weekday = this.getISOWeekday(date, timezone);
     const workingHours = await this.workingHoursRepository.findByDoctorAndWeekday(doctorId, weekday);
 
     if (!workingHours || !workingHours.isActive) {
       return null;
     }
 
-    // Convert TIME to Date on the specific day
-    const startTime = this.timeToDate(date, workingHours.startTime);
-    const endTime = this.timeToDate(date, workingHours.endTime);
+    // Convert the date to the tenant's timezone
+    const zonedDate = toZonedTime(date, timezone);
+
+    // Create start and end times in the tenant's timezone
+    const startTime = this.timeToDate(zonedDate, workingHours.startTime, timezone);
+    const endTime = this.timeToDate(zonedDate, workingHours.endTime, timezone);
 
     return { start: startTime, end: endTime };
   }
@@ -25,8 +37,12 @@ export class WorkingHoursService {
   /**
    * Check if a time slot is within doctor's working hours
    */
-  async isWithinWorkingHours(doctorId: number, timeSlot: TimeSlot): Promise<boolean> {
-    const workingHours = await this.getWorkingHoursForDate(doctorId, timeSlot.start);
+  async isWithinWorkingHours(
+    doctorId: number,
+    timeSlot: TimeSlot,
+    timezone: string,
+  ): Promise<boolean> {
+    const workingHours = await this.getWorkingHoursForDate(doctorId, timeSlot.start, timezone);
 
     if (!workingHours) {
       return false;
@@ -39,7 +55,12 @@ export class WorkingHoursService {
   /**
    * Get all working days in a date range for a doctor
    */
-  async getWorkingDaysInRange(doctorId: number, from: Date, to: Date): Promise<Date[]> {
+  async getWorkingDaysInRange(
+    doctorId: number,
+    from: Date,
+    to: Date,
+    timezone: string,
+  ): Promise<Date[]> {
     const allWorkingHours = await this.workingHoursRepository.findByDoctor(doctorId);
     const activeWeekdays = new Set(
       allWorkingHours.filter((wh) => wh.isActive).map((wh) => wh.weekday),
@@ -50,7 +71,8 @@ export class WorkingHoursService {
     currentDate.setHours(0, 0, 0, 0);
 
     while (currentDate <= to) {
-      if (activeWeekdays.has(currentDate.getDay())) {
+      const isoWeekday = this.getISOWeekday(currentDate, timezone);
+      if (activeWeekdays.has(isoWeekday)) {
         workingDays.push(new Date(currentDate));
       }
       currentDate.setDate(currentDate.getDate() + 1);
@@ -74,11 +96,34 @@ export class WorkingHoursService {
   }
 
   /**
-   * Convert TIME column to Date on a specific day
+   * Convert TIME column to Date on a specific day in the tenant's timezone
+   * @param date - Date in the tenant's timezone
+   * @param time - TIME from database (Prisma returns as Date with 1970-01-01 UTC)
+   * @param timezone - Tenant timezone
+   * @returns Date in UTC representing the time on the given date
    */
-  private timeToDate(date: Date, time: Date): Date {
-    const result = new Date(date);
-    result.setHours(time.getHours(), time.getMinutes(), time.getSeconds(), 0);
-    return result;
+  private timeToDate(date: Date, time: Date, timezone: string): Date {
+    // Extract hours, minutes, seconds from the TIME column
+    const hours = time.getUTCHours();
+    const minutes = time.getUTCMinutes();
+    const seconds = time.getUTCSeconds();
+
+    // Create a date with the time in the tenant's timezone
+    let result = setHours(date, hours);
+    result = setMinutes(result, minutes);
+    result = setSeconds(result, seconds);
+
+    // Convert from tenant timezone to UTC
+    return fromZonedTime(result, timezone);
+  }
+
+  /**
+   * Convert JavaScript day to ISO weekday (1 = Monday, 7 = Sunday)
+   * Takes timezone into account to get the correct day
+   */
+  private getISOWeekday(date: Date, timezone: string): number {
+    const zonedDate = toZonedTime(date, timezone);
+    const day = zonedDate.getDay();
+    return day === 0 ? 7 : day; // Convert Sunday from 0 to 7
   }
 }

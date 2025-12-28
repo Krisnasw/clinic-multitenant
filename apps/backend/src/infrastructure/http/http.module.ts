@@ -11,6 +11,7 @@ import { AppointmentRepository } from '../persistence/prisma/repositories/appoin
 import { DoctorRepository } from '../persistence/prisma/repositories/doctor.repository';
 import { PatientRepository } from '../persistence/prisma/repositories/patient.repository';
 import { ServiceRepository } from '../persistence/prisma/repositories/service.repository';
+import { TenantRepository } from '../persistence/prisma/repositories/tenant.repository';
 import { WorkingHoursRepository } from '../persistence/prisma/repositories/working-hours.repository';
 import { ConflictDetectionService } from '../../core/domain/scheduling/services/conflict-detection.service';
 import { AvailabilityService } from '../../core/domain/scheduling/services/availability.service';
@@ -22,6 +23,7 @@ const BREAK_REPOSITORY = 'IBreakRepository';
 const DOCTOR_REPOSITORY = 'IDoctorRepository';
 const PATIENT_REPOSITORY = 'IPatientRepository';
 const SERVICE_REPOSITORY = 'IServiceRepository';
+const TENANT_REPOSITORY = 'ITenantRepository';
 const WORKING_HOURS_REPOSITORY = 'IWorkingHoursRepository';
 
 @Module({
@@ -54,6 +56,10 @@ const WORKING_HOURS_REPOSITORY = 'IWorkingHoursRepository';
       useClass: ServiceRepository,
     },
     {
+      provide: TENANT_REPOSITORY,
+      useClass: TenantRepository,
+    },
+    {
       provide: WORKING_HOURS_REPOSITORY,
       useClass: WorkingHoursRepository,
     },
@@ -73,11 +79,12 @@ const WORKING_HOURS_REPOSITORY = 'IWorkingHoursRepository';
     },
     {
       provide: AvailabilityService,
-      useFactory: (appointmentRepo, breakRepo, serviceRepo, workingHoursService) => {
+      useFactory: (appointmentRepo, breakRepo, serviceRepo, tenantRepo, workingHoursService) => {
         return new AvailabilityService(
           appointmentRepo,
           breakRepo,
           serviceRepo,
+          tenantRepo,
           workingHoursService,
         );
       },
@@ -85,6 +92,7 @@ const WORKING_HOURS_REPOSITORY = 'IWorkingHoursRepository';
         APPOINTMENT_REPOSITORY,
         BREAK_REPOSITORY,
         SERVICE_REPOSITORY,
+        TENANT_REPOSITORY,
         WorkingHoursService,
       ],
     },
