@@ -7,11 +7,14 @@ export class WorkingHoursRepository implements IWorkingHoursRepository {
   constructor(private readonly prisma: PrismaService) {}
 
   async findByDoctorAndWeekday(doctorId: number, weekday: number) {
-    return await this.prisma.workingHours.findFirst({
+    return await this.prisma.workingHours.findMany({
       where: {
         doctorId,
         weekday,
         isActive: true,
+      },
+      orderBy: {
+        startTime: 'asc',
       },
     });
   }

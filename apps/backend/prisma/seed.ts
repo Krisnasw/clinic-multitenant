@@ -1,11 +1,14 @@
+import { Logger } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
 async function main() {
-  console.log('Start seeding...');
+  const logger = new Logger('SEED')
 
-  console.log('Creating tenants...');
+  logger.log('Start seeding...');
+
+  logger.log('Creating tenants...');
   const tenant1 = await prisma.tenant.upsert({
     where: { id: 1 },
     update: {},
@@ -26,9 +29,9 @@ async function main() {
     },
   });
 
-  console.log('Tenants created:', { tenant1: tenant1.name, tenant2: tenant2.name });
+  logger.log('Tenants created:', { tenant1: tenant1.name, tenant2: tenant2.name });
 
-  console.log('Creating doctors for Clinic Berlin...');
+  logger.log('Creating doctors for Clinic Berlin...');
   const doctor1 = await prisma.doctor.upsert({
     where: { id: 1 },
     update: {},
@@ -71,9 +74,9 @@ async function main() {
     },
   });
 
-  console.log('Doctors created for Clinic Berlin');
+  logger.log('Doctors created for Clinic Berlin');
 
-  console.log('Creating doctors for Clinic Munich...');
+  logger.log('Creating doctors for Clinic Munich...');
   const doctor4 = await prisma.doctor.upsert({
     where: { id: 4 },
     update: {},
@@ -116,9 +119,9 @@ async function main() {
     },
   });
 
-  console.log('Doctors created for Clinic Munich');
+  logger.log('Doctors created for Clinic Munich');
 
-  console.log('Creating rooms...');
+  logger.log('Creating rooms...');
   const room1 = await prisma.room.upsert({
     where: { id: 1 },
     update: {},
@@ -155,9 +158,9 @@ async function main() {
     },
   });
 
-  console.log('Rooms created');
+  logger.log('Rooms created');
 
-  console.log('Creating devices...');
+  logger.log('Creating devices...');
   const device1 = await prisma.device.upsert({
     where: { id: 1 },
     update: {},
@@ -182,9 +185,9 @@ async function main() {
     },
   });
 
-  console.log('Devices created');
+  logger.log('Devices created');
 
-  console.log('Creating services...');
+  logger.log('Creating services...');
   const service1 = await prisma.service.upsert({
     where: { id: 1 },
     update: {},
@@ -236,9 +239,9 @@ async function main() {
     },
   });
 
-  console.log('Services created');
+  logger.log('Services created');
 
-  console.log('Creating patients...');
+  logger.log('Creating patients...');
   const patient1 = await prisma.patient.upsert({
     where: { id: 1 },
     update: {},
@@ -267,9 +270,9 @@ async function main() {
     },
   });
 
-  console.log('Patients created');
+  logger.log('Patients created');
 
-  console.log('Creating working hours...');
+  logger.log('Creating working hours...');
 
   for (let weekday = 1; weekday <= 5; weekday++) {
     await prisma.workingHours.upsert({
@@ -311,19 +314,19 @@ async function main() {
     });
   }
 
-  console.log('Working hours created');
+  logger.log('Working hours created');
 
-  console.log('');
-  console.log('Seeding completed successfully!');
-  console.log('');
-  console.log('Summary:');
-  console.log('- 2 Tenants');
-  console.log('- 6 Doctors (3 per tenant)');
-  console.log('- 3 Rooms');
-  console.log('- 2 Devices');
-  console.log('- 3 Services');
-  console.log('- 2 Patients');
-  console.log('- Working hours for 2 doctors');
+  logger.log('');
+  logger.log('Seeding completed successfully!');
+  logger.log('');
+  logger.log('Summary:');
+  logger.log('- 2 Tenants');
+  logger.log('- 6 Doctors (3 per tenant)');
+  logger.log('- 3 Rooms');
+  logger.log('- 2 Devices');
+  logger.log('- 3 Services');
+  logger.log('- 2 Patients');
+  logger.log('- Working hours for 2 doctors');
 }
 
 main()

@@ -7,4 +7,8 @@ export class TimeSlot {
       throw new Error('Start time must be before end time');
     }
   }
+
+  durationInMinutes(): number {
+    return (this.end.getTime() - this.start.getTime()) / (1000 * 60);
+  }
 }

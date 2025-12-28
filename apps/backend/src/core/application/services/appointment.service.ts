@@ -1,11 +1,21 @@
 import { IAppointmentRepository } from '../../domain/scheduling/repositories/appointment.repository.interface';
+import { IServiceRepository } from '../../domain/clinic/repositories/service.repository.interface';
 import { TimeSlot } from '../../domain/scheduling/value-objects/time-slot';
 import { ConflictDetectionService } from '../../domain/scheduling/services/conflict-detection.service';
+import { ValidationService } from '../../domain/scheduling/services/validation.service';
+import {
+  SchedulingConflictException,
+  WorkingHoursViolationException,
+  BufferTimeViolationException,
+  InvalidTimeSlotException,
+} from '../../../common/exceptions/scheduling.exceptions';
 
 export class AppointmentApplicationService {
   constructor(
     private readonly appointmentRepository: IAppointmentRepository,
+    private readonly serviceRepository: IServiceRepository,
     private readonly conflictDetectionService: ConflictDetectionService,
+    private readonly validationService: ValidationService,
   ) {}
 
   async createAppointment(params: {
@@ -18,16 +28,89 @@ export class AppointmentApplicationService {
     timeSlot: TimeSlot;
     notes?: string;
   }) {
+    // Fetch service configuration
+    const service = await this.serviceRepository.findById(params.serviceId, params.tenantId);
+    if (!service) {
+      throw new InvalidTimeSlotException('Service not found');
+    }
+
+    // Validate appointment time against business rules
+    const validationResult = await this.validationService.validateAppointmentTime(
+      params.timeSlot,
+      {
+        id: service.id,
+        durationMin: service.durationMin,
+        bufferBeforeMin: service.bufferBeforeMin,
+        bufferAfterMin: service.bufferAfterMin,
+      },
+      {
+        id: params.doctorId,
+        tenantId: params.tenantId,
+      },
+    );
+
+    if (validationResult.hasConflict) {
+      if (validationResult.conflictType === 'working_hours') {
+        throw new WorkingHoursViolationException(
+          validationResult.message || 'Working hours violation',
+          {
+            start: params.timeSlot.start,
+            end: params.timeSlot.end,
+          },
+          validationResult.details?.workingHours,
+        );
+      }
+      throw new InvalidTimeSlotException(validationResult.message || 'Invalid time slot');
+    }
+
+    // Validate business rules
+    const businessRulesResult = this.validationService.validateBusinessRules({
+      timeSlot: params.timeSlot,
+      service: {
+        id: service.id,
+        durationMin: service.durationMin,
+        bufferBeforeMin: service.bufferBeforeMin,
+        bufferAfterMin: service.bufferAfterMin,
+      },
+      requiresRoom: service.requiresRoom,
+      requiresDevice: service.requiresDevice,
+      roomId: params.roomId,
+      deviceIds: params.deviceIds,
+    });
+
+    if (businessRulesResult.hasConflict) {
+      throw new InvalidTimeSlotException(businessRulesResult.message || 'Business rule violation');
+    }
+
+    // Check for conflicts (including buffer times)
     const conflictResult = await this.conflictDetectionService.checkConflicts(
       params.tenantId,
       params.doctorId,
       params.roomId,
       params.deviceIds,
       params.timeSlot,
+      {
+        id: service.id,
+        durationMin: service.durationMin,
+        bufferBeforeMin: service.bufferBeforeMin,
+        bufferAfterMin: service.bufferAfterMin,
+      },
     );
 
     if (conflictResult.hasConflict) {
-      throw new Error(conflictResult.message || 'Scheduling conflict detected');
+      if (conflictResult.conflictType === 'buffer') {
+        throw new BufferTimeViolationException(
+          conflictResult.message || 'Buffer time violation',
+          conflictResult.details?.bufferRequired || { before: 0, after: 0 },
+          conflictResult.conflictingTime,
+        );
+      }
+      throw new SchedulingConflictException(
+        conflictResult.message || 'Scheduling conflict detected',
+        conflictResult.conflictType || 'unknown',
+        conflictResult.conflictingTime,
+        conflictResult.suggestedAlternatives,
+      );
     }
 
     return await this.appointmentRepository.save({

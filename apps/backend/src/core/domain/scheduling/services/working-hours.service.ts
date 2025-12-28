@@ -18,9 +18,16 @@ export class WorkingHoursService {
     timezone: string,
   ): Promise<{ start: Date; end: Date } | null> {
     const weekday = this.getISOWeekday(date, timezone);
-    const workingHours = await this.workingHoursRepository.findByDoctorAndWeekday(doctorId, weekday);
+    const workingHoursList = await this.workingHoursRepository.findByDoctorAndWeekday(doctorId, weekday);
 
-    if (!workingHours || !workingHours.isActive) {
+    if (!workingHoursList || workingHoursList.length === 0) {
+      return null;
+    }
+
+    // Use the first working hours period (in case there are multiple)
+    const workingHours = workingHoursList[0];
+
+    if (!workingHours.isActive) {
       return null;
     }
 

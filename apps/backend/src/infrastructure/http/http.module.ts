@@ -14,6 +14,7 @@ import { ServiceRepository } from '../persistence/prisma/repositories/service.re
 import { TenantRepository } from '../persistence/prisma/repositories/tenant.repository';
 import { WorkingHoursRepository } from '../persistence/prisma/repositories/working-hours.repository';
 import { ConflictDetectionService } from '../../core/domain/scheduling/services/conflict-detection.service';
+import { ValidationService } from '../../core/domain/scheduling/services/validation.service';
 import { AvailabilityService } from '../../core/domain/scheduling/services/availability.service';
 import { WorkingHoursService } from '../../core/domain/scheduling/services/working-hours.service';
 import { BreakRepository } from '../persistence/prisma/repositories/break.repository';
@@ -71,6 +72,13 @@ const WORKING_HOURS_REPOSITORY = 'IWorkingHoursRepository';
       inject: [WORKING_HOURS_REPOSITORY],
     },
     {
+      provide: ValidationService,
+      useFactory: (workingHoursRepo) => {
+        return new ValidationService(workingHoursRepo);
+      },
+      inject: [WORKING_HOURS_REPOSITORY],
+    },
+    {
       provide: ConflictDetectionService,
       useFactory: (appointmentRepo, breakRepo) => {
         return new ConflictDetectionService(appointmentRepo, breakRepo);
@@ -98,10 +106,20 @@ const WORKING_HOURS_REPOSITORY = 'IWorkingHoursRepository';
     },
     {
       provide: AppointmentApplicationService,
-      useFactory: (appointmentRepo, conflictService) => {
-        return new AppointmentApplicationService(appointmentRepo, conflictService);
+      useFactory: (appointmentRepo, serviceRepo, conflictService, validationService) => {
+        return new AppointmentApplicationService(
+          appointmentRepo,
+          serviceRepo,
+          conflictService,
+          validationService,
+        );
       },
-      inject: [APPOINTMENT_REPOSITORY, ConflictDetectionService],
+      inject: [
+        APPOINTMENT_REPOSITORY,
+        SERVICE_REPOSITORY,
+        ConflictDetectionService,
+        ValidationService,
+      ],
     },
     {
       provide: DoctorService,
