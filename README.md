@@ -424,24 +424,6 @@ RUN bun run build
 CMD ["bun", "run", "start:prod"]
 ```
 
-## 📈 Future Enhancements
-
-### Short-term (Next 3 months)
-
-- [ ] React frontend with calendar view
-- [ ] Caching layer (Redis)
-- [ ] Recurring appointments
-- [ ] Waitlist management
-- [ ] Email notifications
-
-### Long-term (6-12 months)
-
-- [ ] ML-based optimization (predict no-shows)
-- [ ] Multi-location support
-- [ ] Telemedicine (video appointments)
-- [ ] Mobile app (iOS/Android)
-- [ ] Analytics dashboard
-
 ## 🤝 Contributing
 
 1. Fork the repository

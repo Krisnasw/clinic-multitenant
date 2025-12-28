@@ -65,6 +65,7 @@
     "fs": "^0.0.1-security",
     "ioredis": "^5.8.2",
     "nestjs-cls": "^6.1.0",
+    "nestjs-resilience": "^3.1.2",
     "path": "^0.12.7",
     "rabbitmq-client": "^5.0.8",
     "reflect-metadata": "^0.2.2",
