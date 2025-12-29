@@ -2,22 +2,22 @@
 
 A production-grade scheduling system for multi-clinic practice management with robust conflict detection, availability search, and comprehensive REST API.
 
-## 🎯 Overview
+## Overview
 
-This system handles **50k bookings/day** with peak traffic from 09:00-11:00, ensuring zero double bookings through database-level constraints and optimized availability search algorithms.
+This system handles 50,000 bookings per day with peak traffic from 09:00-11:00, ensuring zero double bookings through database-level constraints and optimized availability search algorithms.
 
 ### Key Features
 
-- ✅ **Multi-tenant isolation** with Row Level Security (RLS)
-- ✅ **Zero double bookings** via PostgreSQL exclusion constraints
-- ✅ **Concurrent booking safety** - database-level atomic enforcement
-- ✅ **Optimized availability search** - O(n × log(a) × d) algorithm
-- ✅ **Timezone support** - Europe/Berlin with proper DST handling
-- ✅ **RESTful API** with OpenAPI/Swagger documentation
-- ✅ **Request ID tracking** - Full request tracing with nestjs-cls
-- ✅ **Clean Architecture** - Domain-driven design with repository pattern
+- Multi-tenant isolation with Row Level Security (RLS)
+- Zero double bookings via PostgreSQL exclusion constraints
+- Concurrent booking safety through database-level atomic enforcement
+- Optimized availability search with O(n × log(a) × d) algorithm
+- Timezone support for Europe/Berlin with proper DST handling
+- RESTful API with OpenAPI/Swagger documentation
+- Request ID tracking with full request tracing using nestjs-cls
+- Clean Architecture following domain-driven design with repository pattern
 
-## 📁 Project Structure
+## Project Structure
 
 ```
 multitenant/
@@ -45,7 +45,7 @@ multitenant/
 └── README.md                 # This file
 ```
 
-## 🚀 Quick Start
+## Quick Start
 
 ### Prerequisites
 
@@ -148,7 +148,7 @@ curl -X POST "http://localhost:3001/appointments" \
   }'
 ```
 
-## 📚 Documentation
+## Documentation
 
 - **[DESIGN.md](./DESIGN.md)** - Architecture, algorithms, and design decisions
 - **[SETUP.md](./SETUP.md)** - Detailed setup instructions
@@ -156,7 +156,7 @@ curl -X POST "http://localhost:3001/appointments" \
 - **[Swagger UI](http://localhost:3001/docs)** - Interactive API documentation
 - **[CLS_USAGE.md](./apps/backend/CLS_USAGE.md)** - Request ID tracking guide
 
-## 🏗️ Architecture
+## Architecture
 
 ### Backend Stack
 
@@ -186,7 +186,7 @@ This provides:
 - **O(log n) complexity** - Fast conflict detection
 - **Declarative** - No complex locking logic
 
-## 🔑 Key Features Explained
+## Key Features Explained
 
 ### 1. Multi-Tenant Isolation
 
@@ -227,7 +227,7 @@ Follows domain-driven design principles:
 - Working hours stored as local time
 - Proper DST handling
 
-## 📊 Performance
+## Performance
 
 ### Scale Requirements
 
@@ -250,7 +250,7 @@ Follows domain-driven design principles:
 4. **Partitioning**: By month for easier archival
 5. **Sharding**: By tenant_id (only if >1M bookings/day)
 
-## 🧪 Testing
+## Testing
 
 ### Backend Tests
 
@@ -279,7 +279,7 @@ bun test:cov
 3. **Working hours validation**: Try to book outside working hours
    - Should return 400 Bad Request
 
-## 🔐 Security
+## Security
 
 ### SQL Injection Prevention
 
@@ -299,7 +299,7 @@ bun test:cov
 - Request ID tracking for all operations
 - Consider separate `audit_log` table for sensitive operations
 
-## 📝 API Endpoints
+## API Endpoints
 
 ### Doctors
 
@@ -332,7 +332,7 @@ DELETE /appointments/:id           Cancel appointment
 
 All endpoints require `X-Tenant-Id` header for multi-tenant isolation.
 
-## 🐛 Troubleshooting
+## Troubleshooting
 
 ### Database Connection Issues
 
@@ -383,7 +383,7 @@ WHERE tenant_id = 1 AND doctor_id = 1
 AND starts_at >= '2025-12-29' AND starts_at < '2026-01-05';
 ```
 
-## 🚢 Deployment
+## Deployment
 
 ### Environment Variables
 
@@ -424,7 +424,7 @@ RUN bun run build
 CMD ["bun", "run", "start:prod"]
 ```
 
-## 🤝 Contributing
+## Contributing
 
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/amazing-feature`)
@@ -432,10 +432,10 @@ CMD ["bun", "run", "start:prod"]
 4. Push to the branch (`git push origin feature/amazing-feature`)
 5. Open a Pull Request
 
-## 📄 License
+## License
 
 MIT
 
-## 👥 Authors
+## Authors
 
 - Krisna Satria Wijayanto

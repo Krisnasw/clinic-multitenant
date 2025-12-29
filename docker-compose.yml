@@ -19,6 +19,29 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      - clinic_network
+
+  redis:
+    image: redis:7-alpine
+    container_name: clinic_scheduling_redis
+    ports:
+      - '6379:6379'
+    volumes:
+      - redis_data:/data
+    command: redis-server --appendonly yes --requirepass redis_password
+    healthcheck:
+      test: ['CMD', 'redis-cli', '--raw', 'incr', 'ping']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - clinic_network
+
+networks:
+  clinic_network:
+    driver: bridge
 
 volumes:
   postgres_data:
+  redis_data:
