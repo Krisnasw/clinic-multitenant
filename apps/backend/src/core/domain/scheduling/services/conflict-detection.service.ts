@@ -21,7 +21,7 @@ export class ConflictDetectionService {
     service?: ServiceConfig,
     excludeAppointmentId?: number,
   ): Promise<ConflictResult> {
-    // Check doctor conflicts (including buffer times if service provided)
+
     const doctorConflict = await this.checkDoctorConflict(
       tenantId,
       doctorId,
@@ -68,7 +68,7 @@ export class ConflictDetectionService {
     service?: ServiceConfig,
     excludeAppointmentId?: number,
   ): Promise<ConflictResult> {
-    // Expand time slot to include buffer times if service is provided
+
     const searchSlot = service
       ? this.expandTimeSlotWithBuffer(timeSlot, service)
       : timeSlot;
@@ -103,7 +103,6 @@ export class ConflictDetectionService {
       };
     }
 
-    // Check buffer time violations if service is provided
     if (service && (service.bufferBeforeMin > 0 || service.bufferAfterMin > 0)) {
       const bufferConflict = this.checkBufferTimeConflict(
         timeSlot,
@@ -296,16 +295,13 @@ export class ConflictDetectionService {
     return { hasConflict: false };
   }
 
-  /**
-   * Check buffer time conflicts between appointments
-   */
   private checkBufferTimeConflict(
     requestedSlot: TimeSlot,
     service: ServiceConfig,
     existingAppointments: Array<{ startsAt: Date; endsAt: Date }>,
   ): ConflictResult {
     for (const existing of existingAppointments) {
-      // Check if requested slot is before existing appointment
+
       if (requestedSlot.end <= existing.startsAt) {
         const requiredBufferAfter = service.bufferAfterMin;
         const actualGap = (existing.startsAt.getTime() - requestedSlot.end.getTime()) / (1000 * 60);
@@ -329,7 +325,6 @@ export class ConflictDetectionService {
         }
       }
 
-      // Check if requested slot is after existing appointment
       if (requestedSlot.start >= existing.endsAt) {
         const requiredBufferBefore = service.bufferBeforeMin;
         const actualGap = (requestedSlot.start.getTime() - existing.endsAt.getTime()) / (1000 * 60);
@@ -357,9 +352,6 @@ export class ConflictDetectionService {
     return { hasConflict: false };
   }
 
-  /**
-   * Expand time slot to include buffer times for searching
-   */
   private expandTimeSlotWithBuffer(timeSlot: TimeSlot, service: ServiceConfig): TimeSlot {
     const expandedStart = new Date(
       timeSlot.start.getTime() - service.bufferBeforeMin * 60 * 1000,

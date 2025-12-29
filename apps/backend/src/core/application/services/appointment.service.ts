@@ -31,13 +31,12 @@ export class AppointmentApplicationService {
     timeSlot: TimeSlot;
     notes?: string;
   }) {
-    // Fetch service configuration
+
     const service = await this.serviceRepository.findById(params.serviceId, params.tenantId);
     if (!service) {
       throw new ResourceNotFoundException('Service', params.serviceId);
     }
 
-    // Validate appointment time against business rules
     const validationResult = await this.validationService.validateAppointmentTime(
       params.timeSlot,
       {
@@ -66,7 +65,6 @@ export class AppointmentApplicationService {
       throw new InvalidTimeSlotException(validationResult.message || 'Invalid time slot');
     }
 
-    // Validate business rules
     const businessRulesResult = this.validationService.validateBusinessRules({
       timeSlot: params.timeSlot,
       service: {
@@ -85,7 +83,6 @@ export class AppointmentApplicationService {
       throw new InvalidTimeSlotException(businessRulesResult.message || 'Business rule violation');
     }
 
-    // Check for conflicts (including buffer times)
     const conflictResult = await this.conflictDetectionService.checkConflicts(
       params.tenantId,
       params.doctorId,

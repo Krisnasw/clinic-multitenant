@@ -1,4 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
+
 "use client";
 
 import { useState } from "react";
@@ -73,7 +74,7 @@ function RegisterForm() {
     <div className="min-h-screen bg-gradient-to-br from-blue-50 via-white to-blue-50 flex items-center justify-center p-6">
       <Card className="w-full max-w-2xl border border-gray-200 shadow-2xl">
         <CardContent className="p-8">
-          {/* Header */}
+          {}
           <div className="text-center mb-8">
             <div className="flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-blue-600 to-blue-700 shadow-lg mx-auto mb-4">
               <UserPlus className="h-8 w-8 text-white" />
@@ -84,7 +85,7 @@ function RegisterForm() {
             </p>
           </div>
 
-          {/* Form */}
+          {}
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="grid grid-cols-2 gap-4">
               <div className="space-y-2">
@@ -229,7 +230,7 @@ function RegisterForm() {
             </Button>
           </form>
 
-          {/* Footer */}
+          {}
           <div className="mt-6 text-center">
             <p className="text-sm text-gray-600">
               Already have an account?{" "}

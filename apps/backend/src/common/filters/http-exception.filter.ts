@@ -42,7 +42,6 @@ export class HttpExceptionFilter implements ExceptionFilter {
                 message = responseObj.message || message;
                 error = responseObj.error;
 
-                // Extract additional fields (for scheduling conflicts, etc.)
                 const { statusCode: _, message: __, error: ___, ...rest } = responseObj;
                 if (Object.keys(rest).length > 0) {
                     additionalData = rest;
@@ -58,7 +57,6 @@ export class HttpExceptionFilter implements ExceptionFilter {
             this.logger.error('Unknown exception type', exception);
         }
 
-        // Format response to match ApiResponseInterceptor structure
         const errorResponse: ErrorResponse = {
             statusCode,
             message,

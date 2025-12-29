@@ -30,8 +30,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthResponse["patient"] | null>(null);
   const [isMounted, setIsMounted] = useState(false);
 
-  // Handle client-side mounting and load user from localStorage
   useEffect(() => {
+
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsMounted(true);
 
@@ -88,7 +88,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(null);
   };
 
-  // Don't render children until mounted to prevent hydration mismatch
   if (!isMounted) {
     return null;
   }

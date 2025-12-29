@@ -22,39 +22,31 @@ export class ValidationService {
     private readonly tenantRepository: ITenantRepository,
   ) { }
 
-  /**
-   * Validates appointment time against all business rules
-   */
   async validateAppointmentTime(
     timeSlot: TimeSlot,
     service: ServiceConfig,
     doctor: DoctorInfo,
   ): Promise<ConflictResult> {
-    // Validate duration matches service
+
     const durationResult = this.validateDuration(timeSlot, service);
     if (durationResult.hasConflict) return durationResult;
 
-    // Validate working hours
     const workingHoursResult = await this.validateWorkingHours(timeSlot, doctor);
     if (workingHoursResult.hasConflict) return workingHoursResult;
 
-    // Validate time slot is in the future
     const futureResult = this.validateFutureTime(timeSlot);
     if (futureResult.hasConflict) return futureResult;
 
     return { hasConflict: false };
   }
 
-  /**
-   * Validates buffer times between appointments
-   */
   validateBufferTimes(
     requestedSlot: TimeSlot,
     service: ServiceConfig,
     existingAppointments: Array<{ startsAt: Date; endsAt: Date; service: ServiceConfig }>,
   ): ConflictResult {
     for (const existing of existingAppointments) {
-      // Check if requested slot is before existing appointment
+
       if (requestedSlot.end <= existing.startsAt) {
         const requiredBufferAfter = service.bufferAfterMin;
         const actualGap = (existing.startsAt.getTime() - requestedSlot.end.getTime()) / (1000 * 60);
@@ -78,7 +70,6 @@ export class ValidationService {
         }
       }
 
-      // Check if requested slot is after existing appointment
       if (requestedSlot.start >= existing.endsAt) {
         const requiredBufferBefore = service.bufferBeforeMin;
         const actualGap = (requestedSlot.start.getTime() - existing.endsAt.getTime()) / (1000 * 60);
@@ -106,9 +97,6 @@ export class ValidationService {
     return { hasConflict: false };
   }
 
-  /**
-   * Validates that appointment duration matches service duration
-   */
   private validateDuration(timeSlot: TimeSlot, service: ServiceConfig): ConflictResult {
     const actualDuration = timeSlot.durationInMinutes();
     const expectedDuration = service.durationMin;
@@ -124,18 +112,14 @@ export class ValidationService {
     return { hasConflict: false };
   }
 
-  /**
-   * Validates that appointment is within doctor's working hours
-   */
   private async validateWorkingHours(
     timeSlot: TimeSlot,
     doctor: DoctorInfo,
   ): Promise<ConflictResult> {
-    // Get tenant timezone
+
     const tenant = await this.tenantRepository.findById(doctor.tenantId);
     const timezone = tenant?.timezone || 'UTC';
 
-    // Convert appointment times to tenant timezone
     const zonedStart = toZonedTime(timeSlot.start, timezone);
     const zonedEnd = toZonedTime(timeSlot.end, timezone);
 
@@ -159,8 +143,6 @@ export class ValidationService {
       };
     }
 
-    // Check if appointment falls within any working hours period
-    // Use the zoned times for comparison
     const appointmentStart = this.getTimeString(zonedStart);
     const appointmentEnd = this.getTimeString(zonedEnd);
 
@@ -196,9 +178,6 @@ export class ValidationService {
     return { hasConflict: false };
   }
 
-  /**
-   * Validates that appointment is in the future
-   */
   private validateFutureTime(timeSlot: TimeSlot): ConflictResult {
     const now = new Date();
 
@@ -217,9 +196,6 @@ export class ValidationService {
     return { hasConflict: false };
   }
 
-  /**
-   * Validates business rules for appointment
-   */
   validateBusinessRules(params: {
     timeSlot: TimeSlot;
     service: ServiceConfig;
@@ -228,7 +204,7 @@ export class ValidationService {
     roomId?: number;
     deviceIds?: number[];
   }): ConflictResult {
-    // Validate room requirement
+
     if (params.requiresRoom && !params.roomId) {
       return {
         hasConflict: true,
@@ -237,7 +213,6 @@ export class ValidationService {
       };
     }
 
-    // Validate device requirement
     if (params.requiresDevice && (!params.deviceIds || params.deviceIds.length === 0)) {
       return {
         hasConflict: true,
@@ -249,28 +224,18 @@ export class ValidationService {
     return { hasConflict: false };
   }
 
-  /**
-   * Helper to get time string in HH:MM format
-   */
   private getTimeString(date: Date): string {
     const hours = date.getHours().toString().padStart(2, '0');
     const minutes = date.getMinutes().toString().padStart(2, '0');
     return `${hours}:${minutes}`;
   }
 
-  /**
-   * Helper to extract time string from database TIME field
-   * Prisma returns TIME as Date with 1970-01-01 UTC
-   */
   private extractTimeString(time: Date): string {
     const hours = time.getUTCHours().toString().padStart(2, '0');
     const minutes = time.getUTCMinutes().toString().padStart(2, '0');
     return `${hours}:${minutes}`;
   }
 
-  /**
-   * Helper to get day name
-   */
   private getDayName(weekday: number): string {
     const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
     return days[weekday];

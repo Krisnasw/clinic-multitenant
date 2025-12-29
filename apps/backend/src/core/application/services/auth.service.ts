@@ -37,7 +37,7 @@ export class AuthService {
       dateOfBirth?: string;
     },
   ) {
-    // Check if patient already exists
+
     const existing = await this.prisma.patient.findFirst({
       where: {
         tenantId,
@@ -49,10 +49,8 @@ export class AuthService {
       throw new UnauthorizedException('Email already registered');
     }
 
-    // Hash password
     const hashedPassword = await bcrypt.hash(data.password, 10);
 
-    // Create patient
     const patient = await this.prisma.patient.create({
       data: {
         tenantId,
@@ -65,7 +63,6 @@ export class AuthService {
       },
     });
 
-    // Generate tokens
     const { accessToken, refreshToken } = this.generateTokens(
       patient.id,
       patient.email!,
@@ -86,7 +83,7 @@ export class AuthService {
   }
 
   async login(tenantId: number, email: string, password: string) {
-    // Find patient
+
     const patient = await this.prisma.patient.findFirst({
       where: {
         tenantId,
@@ -98,14 +95,12 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    // Verify password
     const isPasswordValid = await bcrypt.compare(password, patient.password);
 
     if (!isPasswordValid) {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    // Generate tokens
     const { accessToken, refreshToken } = this.generateTokens(
       patient.id,
       patient.email!,
@@ -127,12 +122,11 @@ export class AuthService {
 
   async refreshToken(oldRefreshToken: string) {
     try {
-      // Verify refresh token
+
       const payload = this.jwtService.verify(oldRefreshToken, {
         secret: process.env.JWT_REFRESH_SECRET || 'your-refresh-secret-change-in-production',
       });
 
-      // Verify patient still exists
       const patient = await this.prisma.patient.findFirst({
         where: {
           id: payload.sub,
@@ -144,7 +138,6 @@ export class AuthService {
         throw new UnauthorizedException('Patient not found');
       }
 
-      // Generate new tokens
       const { accessToken, refreshToken } = this.generateTokens(
         patient.id,
         patient.email!,

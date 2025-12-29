@@ -177,10 +177,8 @@ export class ConfigService {
 
   validateConfig(): void {
     const required = [
-      'DB_HOST',
-      'DB_PORT',
-      'DB_USERNAME',
-      'DB_DATABASE',
+      'DATABASE_URL',
+      'JWT_SECRET'
     ];
 
     const missing = required.filter((key) => !this.get(key));

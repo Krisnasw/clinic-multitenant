@@ -7,10 +7,6 @@ import {
   ThrottleStrategy,
 } from 'nestjs-resilience';
 
-/**
- * Apply circuit breaker pattern to prevent cascading failures
- * Opens circuit after threshold of failures, preventing further calls
- */
 export function WithCircuitBreaker(options?: {
   errorThresholdPercentage?: number;
   sleepWindowInMilliseconds?: number;
@@ -25,10 +21,6 @@ export function WithCircuitBreaker(options?: {
   );
 }
 
-/**
- * Apply retry pattern for transient failures
- * Automatically retries failed operations with exponential backoff
- */
 export function WithRetry(options?: {
   maxRetries?: number;
   maxDelay?: number;
@@ -43,16 +35,10 @@ export function WithRetry(options?: {
   );
 }
 
-/**
- * Apply timeout pattern to prevent hanging operations
- */
 export function WithTimeout(duration: number = 30000) {
   return UseResilience(new TimeoutStrategy(duration));
 }
 
-/**
- * Apply bulkhead pattern to limit concurrent executions
- */
 export function WithBulkhead(options?: {
   maxConcurrent?: number;
   maxQueue?: number;
@@ -65,9 +51,6 @@ export function WithBulkhead(options?: {
   );
 }
 
-/**
- * Apply throttle pattern for rate limiting
- */
 export function WithThrottle(options?: {
   limit?: number;
   ttl?: number;
@@ -80,9 +63,6 @@ export function WithThrottle(options?: {
   );
 }
 
-/**
- * Apply fallback pattern to provide alternative response on failure
- */
 export function WithFallback(fallbackFn: (...args: any[]) => any) {
   return UseResilience(
     new CircuitBreakerStrategy({
@@ -91,10 +71,6 @@ export function WithFallback(fallbackFn: (...args: any[]) => any) {
   );
 }
 
-/**
- * Apply comprehensive resilience patterns for critical operations
- * Combines circuit breaker, retry, and timeout
- */
 export function Resilient(options?: {
   timeout?: number;
   maxRetries?: number;
@@ -120,10 +96,6 @@ export function Resilient(options?: {
   );
 }
 
-/**
- * Apply resilience patterns for database operations
- * Shorter timeout, fewer retries, higher concurrency
- */
 export function ResilientDatabase() {
   return UseResilience(
     new TimeoutStrategy(10000), // 10 second timeout
@@ -139,10 +111,6 @@ export function ResilientDatabase() {
   );
 }
 
-/**
- * Apply resilience patterns for external API calls
- * Longer timeout, more retries, circuit breaker
- */
 export function ResilientExternalApi() {
   return UseResilience(
     new TimeoutStrategy(30000), // 30 second timeout

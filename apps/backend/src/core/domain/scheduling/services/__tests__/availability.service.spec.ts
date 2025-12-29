@@ -15,7 +15,7 @@ describe('AvailabilityService', () => {
   let mockWorkingHoursService: jest.Mocked<WorkingHoursService>;
 
   beforeEach(() => {
-    // Create mock repositories
+
     mockAppointmentRepository = {
       save: jest.fn(),
       findById: jest.fn(),
@@ -50,7 +50,6 @@ describe('AvailabilityService', () => {
       getWorkingDaysInRange: jest.fn(),
     } as any;
 
-    // Create service instance with mocked dependencies
     service = new AvailabilityService(
       mockAppointmentRepository,
       mockBreakRepository,
@@ -107,7 +106,6 @@ describe('AvailabilityService', () => {
       const workingDay = new Date('2025-12-29');
       mockWorkingHoursService.getWorkingDaysInRange.mockResolvedValue([workingDay]);
 
-      // No working hours for this day
       mockWorkingHoursService.getWorkingHoursForDate.mockResolvedValue(null);
 
       const result = await service.getDoctorAvailability(1, 1, from, to, 30, 5, 10);
@@ -134,7 +132,6 @@ describe('AvailabilityService', () => {
         end: new Date('2025-12-29T17:00:00Z'),
       });
 
-      // Existing appointment from 10:00 to 11:00
       mockAppointmentRepository.findByDoctorAndTimeRange.mockResolvedValue([
         {
           id: 1,
@@ -173,7 +170,6 @@ describe('AvailabilityService', () => {
 
       mockAppointmentRepository.findByDoctorAndTimeRange.mockResolvedValue([]);
 
-      // Lunch break from 12:00 to 13:00
       mockBreakRepository.findByResourceAndTimeRange.mockResolvedValue([
         {
           id: 1,
@@ -209,7 +205,6 @@ describe('AvailabilityService', () => {
         end: new Date('2025-12-29T17:00:00Z'),
       });
 
-      // Cancelled appointment should not block slots
       mockAppointmentRepository.findByDoctorAndTimeRange.mockResolvedValue([
         {
           id: 1,
@@ -246,7 +241,6 @@ describe('AvailabilityService', () => {
         end: new Date('2025-12-29T17:00:00Z'),
       });
 
-      // Multiple appointments throughout the day
       mockAppointmentRepository.findByDoctorAndTimeRange.mockResolvedValue([
         {
           id: 1,
@@ -313,7 +307,7 @@ describe('AvailabilityService', () => {
     });
 
     it('should verify repository method signatures', () => {
-      // Verify all mocked methods exist and are functions
+
       expect(typeof mockAppointmentRepository.findByDoctorAndTimeRange).toBe('function');
       expect(typeof mockBreakRepository.findByResourceAndTimeRange).toBe('function');
       expect(typeof mockServiceRepository.findByIdWithDoctors).toBe('function');

@@ -35,7 +35,6 @@ export class IdempotencyInterceptor implements NestInterceptor {
   ): Promise<Observable<any>> {
     const ttl = this.reflector.get<number>(IDEMPOTENCY_KEY, context.getHandler());
 
-    // If no idempotency metadata, skip
     if (!ttl) {
       return next.handle();
     }
@@ -44,39 +43,33 @@ export class IdempotencyInterceptor implements NestInterceptor {
     const response = context.switchToHttp().getResponse<FastifyReply>();
     const idempotencyKey = request.headers['x-idempotency-key'] as string;
 
-    // If no idempotency key provided, proceed normally
     if (!idempotencyKey) {
       return next.handle();
     }
 
-    // Validate idempotency key format (UUID or similar)
     if (!this.isValidIdempotencyKey(idempotencyKey)) {
       throw new ConflictException('Invalid X-Idempotency-Key format. Must be a valid UUID or unique string.');
     }
 
-    // Create a unique cache key including tenant and request fingerprint
     const tenantId = request.headers['x-tenant-id'] || 'no-tenant';
     const requestFingerprint = this.createRequestFingerprint(request);
     const cacheKey = `idempotency:${tenantId}:${idempotencyKey}:${requestFingerprint}`;
 
     try {
-      // Check if we have a cached response
+
       const cachedResponse = await this.getCachedResponse(cacheKey);
 
       if (cachedResponse) {
         this.logger.debug(`Idempotency hit for key: ${idempotencyKey}`);
 
-        // Set cached headers
         Object.entries(cachedResponse.headers).forEach(([key, value]) => {
           response.header(key, value);
         });
 
-        // Return cached response
         response.status(cachedResponse.statusCode);
         return of(cachedResponse.body);
       }
 
-      // Check if request is in progress (to prevent concurrent duplicate requests)
       const inProgressKey = `${cacheKey}:in-progress`;
       const isInProgress = await this.redisService.exists(inProgressKey);
 
@@ -86,10 +79,8 @@ export class IdempotencyInterceptor implements NestInterceptor {
         );
       }
 
-      // Mark request as in progress (with short TTL)
       await this.redisService.set(inProgressKey, '1', 30); // 30 seconds
 
-      // Process the request and cache the response
       return next.handle().pipe(
         tap(async (data) => {
           try {
@@ -101,16 +92,14 @@ export class IdempotencyInterceptor implements NestInterceptor {
               },
             };
 
-            // Cache the response
             await this.cacheResponse(cacheKey, responseToCache, ttl);
 
-            // Remove in-progress marker
             await this.redisService.del(inProgressKey);
 
             this.logger.debug(`Cached response for idempotency key: ${idempotencyKey}`);
           } catch (error) {
             this.logger.error('Error caching idempotent response', error);
-            // Don't fail the request if caching fails
+
           }
         }),
       );
@@ -119,13 +108,13 @@ export class IdempotencyInterceptor implements NestInterceptor {
         throw error;
       }
       this.logger.error('Error in idempotency interceptor', error);
-      // If Redis fails, proceed with the request (fail open)
+
       return next.handle();
     }
   }
 
   private isValidIdempotencyKey(key: string): boolean {
-    // Accept UUID format or any alphanumeric string with hyphens/underscores (min 8 chars)
+
     const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     const generalRegex = /^[a-zA-Z0-9\-_.]{8,128}$/;
 
@@ -133,7 +122,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
   }
 
   private createRequestFingerprint(request: FastifyRequest): string {
-    // Create a fingerprint based on method, URL, and body
+
     const data = {
       method: request.method,
       url: request.url,

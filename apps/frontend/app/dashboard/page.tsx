@@ -18,25 +18,22 @@ function DashboardContent() {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [isMounted, setIsMounted] = useState(false);
 
-  // Handle client-side mounting
   useEffect(() => {
+
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsMounted(true);
   }, []);
 
-  // Redirect to login if not authenticated
   useEffect(() => {
     if (isMounted && !isAuthenticated) {
       router.push("/login");
     }
   }, [isAuthenticated, isMounted, router]);
 
-  // Update tenant ID in API client when changed
   useEffect(() => {
     setTenantId(selectedTenant);
   }, [selectedTenant]);
 
-  // Show loading state during SSR and initial mount
   if (!isMounted) {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
@@ -67,14 +64,14 @@ function DashboardContent() {
       />
 
       <main className="container mx-auto px-6 py-8">
-        {/* Booking Section */}
+        {}
         <BookingForm
           onDoctorSelect={setSelectedDoctorId}
           onDateSelect={setSelectedDate}
           tenantId={selectedTenant}
         />
 
-        {/* Doctor Schedule */}
+        {}
         {selectedDoctorId && (
           <div className="mt-8">
             <DoctorSchedule doctorId={selectedDoctorId} date={selectedDate} />

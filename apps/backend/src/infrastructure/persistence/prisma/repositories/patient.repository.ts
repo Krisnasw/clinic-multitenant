@@ -41,7 +41,7 @@ export class PatientRepository implements IPatientRepository {
           where: { id: patient.id, tenantId: patient.tenantId },
         });
       } else {
-        // Explicitly create data object without id
+
         const createData = {
           tenantId: patient.tenantId,
           firstName: patient.firstName,
