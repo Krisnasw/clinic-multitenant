@@ -29,7 +29,6 @@ async function bootstrap() {
     },
   );
 
-  // Global exception filter - must be registered first
   app.useGlobalFilters(new HttpExceptionFilter());
 
   const globalInterceptors: NestInterceptor[] = [
@@ -39,7 +38,6 @@ async function bootstrap() {
 
   app.useGlobalInterceptors(...globalInterceptors)
 
-  // Set global API prefix
   app.setGlobalPrefix('api')
 
   app.enableCors({

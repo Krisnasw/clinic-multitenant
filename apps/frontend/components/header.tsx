@@ -35,7 +35,7 @@ export function Header({ selectedTenant, onTenantChange }: HeaderProps) {
     <header className="sticky top-0 z-50 w-full border-b border-blue-100 bg-white shadow-sm">
       <div className="container mx-auto px-6">
         <div className="flex h-16 items-center justify-between">
-          {/* Logo & Brand */}
+          {}
           <div className="flex items-center gap-3">
             <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-blue-600 shadow-md">
               <Calendar className="h-5 w-5 text-white" />
@@ -48,9 +48,9 @@ export function Header({ selectedTenant, onTenantChange }: HeaderProps) {
             </div>
           </div>
 
-          {/* Right Side: Tenant Selector & User Menu */}
+          {}
           <div className="flex items-center gap-4">
-            {/* Tenant Selector */}
+            {}
             <div className="flex items-center gap-3">
               <div className="flex items-center gap-2 text-sm text-gray-600">
                 <Building2 className="h-4 w-4" />
@@ -73,7 +73,7 @@ export function Header({ selectedTenant, onTenantChange }: HeaderProps) {
               </Select>
             </div>
 
-            {/* User Menu */}
+            {}
             {isAuthenticated && user ? (
               <div className="flex items-center gap-3 pl-4 border-l border-gray-200">
                 <div className="flex items-center gap-2">

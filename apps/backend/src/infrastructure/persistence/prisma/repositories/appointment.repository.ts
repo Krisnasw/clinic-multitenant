@@ -39,7 +39,7 @@ export class AppointmentRepository implements IAppointmentRepository {
           },
         });
       } else {
-        // Create appointment with devices in a transaction
+
         const created = await tx.appointment.create({
           data: {
             tenantId: appointment.tenantId,
@@ -70,7 +70,6 @@ export class AppointmentRepository implements IAppointmentRepository {
           },
         });
 
-        // Create device conflict entries if devices are used
         if (appointment.deviceIds && appointment.deviceIds.length > 0) {
           await tx.appointment_device_conflicts.createMany({
             data: appointment.deviceIds.map((deviceId: number) => ({
@@ -213,17 +212,15 @@ export class AppointmentRepository implements IAppointmentRepository {
 
   async delete(id: number, tenantId: number) {
     await this.prisma.$transaction(async (tx) => {
-      // Delete device conflicts first
+
       await tx.appointment_device_conflicts.deleteMany({
         where: { appointment_id: id },
       });
 
-      // Delete appointment devices
       await tx.appointment_devices.deleteMany({
         where: { appointment_id: id },
       });
 
-      // Delete the appointment
       const result = await tx.appointment.deleteMany({
         where: { id, tenantId },
       });

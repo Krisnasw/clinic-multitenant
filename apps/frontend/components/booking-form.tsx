@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any */
 "use client";
 
 import { useState, useEffect } from "react";
@@ -61,10 +62,8 @@ export function BookingForm({
   const queryClient = useQueryClient();
   const { user, isAuthenticated } = useAuth();
 
-  // Wizard state
   const [currentStep, setCurrentStep] = useState<WizardStep>("service");
 
-  // Form state
   const [selectedService, setSelectedService] = useState<Service | null>(null);
   const [selectedDoctor, setSelectedDoctor] = useState<Doctor | null>(null);
   const [fromDate, setFromDate] = useState<Date>(new Date());
@@ -77,14 +76,12 @@ export function BookingForm({
   const [notes, setNotes] = useState<string>("");
   const [isSearching, setIsSearching] = useState(false);
 
-  // Auto-fill patient if user is logged in
   useEffect(() => {
     if (isAuthenticated && user) {
       setSelectedPatient(user.id.toString());
     }
   }, [isAuthenticated, user]);
 
-  // Reset wizard when tenant changes
   useEffect(() => {
     if (tenantId) {
       setCurrentStep("service");
@@ -100,7 +97,6 @@ export function BookingForm({
     }
   }, [tenantId, isAuthenticated, user]);
 
-  // Fetch data
   const { data: servicesData } = useQuery({
     queryKey: ["services"],
     queryFn: () => servicesApi.getAll(),
@@ -111,7 +107,6 @@ export function BookingForm({
     queryFn: () => patientsApi.getAll(),
   });
 
-  // Fetch doctors for selected service
   const { data: serviceDoctorsData } = useQuery({
     queryKey: ["service-doctors", selectedService?.id],
     queryFn: () => servicesApi.getDoctors(selectedService!.id),
@@ -121,12 +116,10 @@ export function BookingForm({
   const services = servicesData?.data.data || [];
   const patients = patientsData?.data.data || [];
 
-  // Use service-specific doctors if available, otherwise show all doctors
   const availableDoctors = selectedService
     ? serviceDoctorsData?.data.data || []
     : [];
 
-  // Search availability
   const handleSearchAvailability = async () => {
     if (!selectedService) {
       toast.error("Please select a service");
@@ -163,8 +156,6 @@ export function BookingForm({
     }
   };
 
-  // Wizard navigation
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const steps: { id: WizardStep; label: string; icon: any }[] = [
     { id: "service", label: "Service & Doctor", icon: Stethoscope },
     { id: "datetime", label: "Date", icon: CalendarIcon },
@@ -199,7 +190,6 @@ export function BookingForm({
     else if (currentStep === "confirm") setCurrentStep("patient");
   };
 
-  // Create appointment
   const createAppointmentMutation = useMutation({
     mutationFn: (data: {
       doctorId: number;
@@ -215,11 +205,10 @@ export function BookingForm({
       toast.success("Appointment booked!", {
         description: "Your appointment has been confirmed",
       });
-      // Invalidate all appointment-related queries to refresh the data
+
       queryClient.invalidateQueries({ queryKey: ["doctor-schedule"] });
       queryClient.invalidateQueries({ queryKey: ["appointments"] });
-      
-      // Reset wizard to first step
+
       setCurrentStep("service");
       setAvailableSlots([]);
       setSelectedSlot(null);
@@ -271,7 +260,7 @@ export function BookingForm({
     <div className="w-full">
       <Card className="border border-gray-200 bg-white shadow-xl">
         <CardContent className="p-8">
-          {/* Wizard Steps Header */}
+          {}
           <div className="mb-10">
             <div className="flex items-center justify-between mb-8">
               <h2 className="text-3xl font-bold text-gray-900">
@@ -298,9 +287,9 @@ export function BookingForm({
                 return (
                   <div key={step.id} className="flex items-center flex-1 relative">
                     <div className="flex flex-col items-center flex-1 relative z-10">
-                      {/* Step Circle */}
+                      {}
                       <div className="relative">
-                        {/* Step Number Badge (only for pending steps) */}
+                        {}
                         {!isActive && !isCompleted && (
                           <div className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-white border-2 border-gray-300 text-xs font-bold text-gray-600">
                             {index + 1}
@@ -331,13 +320,13 @@ export function BookingForm({
                           )}
                         </div>
                         
-                        {/* Active pulse animation */}
+                        {}
                         {isActive && (
                           <div className="absolute inset-0 rounded-full bg-blue-600 animate-ping opacity-20" />
                         )}
                       </div>
 
-                      {/* Step Label */}
+                      {}
                       <div className="mt-3 text-center">
                         <span
                           className={`block text-sm font-semibold transition-colors duration-300 ${
@@ -364,13 +353,13 @@ export function BookingForm({
                       </div>
                     </div>
 
-                    {/* Connector Line */}
+                    {}
                     {index < steps.length - 1 && (
                       <div className="absolute top-7 left-[calc(50%+28px)] right-[calc(50%-28px)] -translate-y-1/2 h-0.5">
                         <div className="relative w-full h-full">
-                          {/* Background line */}
+                          {}
                           <div className="absolute inset-0 bg-gray-200" />
-                          {/* Progress line */}
+                          {}
                           <div
                             className={`absolute inset-0 transition-all duration-700 ease-out origin-left ${
                               isCompleted
@@ -387,9 +376,9 @@ export function BookingForm({
             </div>
           </div>
 
-          {/* Step Content */}
+          {}
           <div className="min-h-[450px] bg-gradient-to-br from-gray-50 to-white rounded-xl p-8 border border-gray-100">
-            {/* Step 1: Service & Doctor Selection */}
+            {}
             {currentStep === "service" && (
               <div className="space-y-6 animate-fade-in">
                 <div>
@@ -495,7 +484,7 @@ export function BookingForm({
               </div>
             )}
 
-            {/* Step 2: Date Range Selection */}
+            {}
             {currentStep === "datetime" && (
               <div className="space-y-6 animate-fade-in">
                 <h3 className="text-lg font-semibold text-gray-900 mb-4">
@@ -578,7 +567,7 @@ export function BookingForm({
               </div>
             )}
 
-            {/* Step 3: Time Slot Selection */}
+            {}
             {currentStep === "slot" && (
               <div className="space-y-6 animate-fade-in">
                 <h3 className="text-lg font-semibold text-gray-900 mb-4">
@@ -665,7 +654,7 @@ export function BookingForm({
               </div>
             )}
 
-            {/* Step 4: Patient Selection */}
+            {}
             {currentStep === "patient" && (
               <div className="space-y-6 animate-fade-in">
                 <h3 className="text-lg font-semibold text-gray-900 mb-4">
@@ -747,7 +736,7 @@ export function BookingForm({
               </div>
             )}
 
-            {/* Step 5: Confirmation */}
+            {}
             {currentStep === "confirm" && (
               <div className="space-y-6 animate-fade-in">
                 <h3 className="text-lg font-semibold text-gray-900 mb-4">
@@ -841,7 +830,7 @@ export function BookingForm({
             )}
           </div>
 
-          {/* Navigation Buttons */}
+          {}
           <div className="flex items-center justify-between mt-8 pt-6 border-t border-gray-200">
             {currentStep !== "service" ? (
               <Button

@@ -46,10 +46,10 @@ WHERE tenant_id = ? AND ...
 4. **Future Enhancement**: PostgreSQL RLS policies for defense-in-depth
 
 **Trade-off**: 
-- ✅ Simple to implement and understand
-- ✅ Works with any ORM
-- ❌ Requires discipline to always include tenant_id
-- ❌ No database-level enforcement (yet)
+- Simple to implement and understand
+- Works with any ORM
+- Requires discipline to always include tenant_id
+- No database-level enforcement (yet)
 
 **Alternative Considered**: Separate database per tenant
 - Rejected due to operational complexity and cost at scale
@@ -122,10 +122,10 @@ async createAppointment(...) {
 ```
 
 **Trade-off**:
-- ✅ Bulletproof conflict prevention
-- ✅ Handles concurrent requests correctly
-- ❌ PostgreSQL-specific (not portable to MySQL/SQLite)
-- ❌ Slightly more complex error handling
+- Bulletproof conflict prevention
+- Handles concurrent requests correctly
+- PostgreSQL-specific (not portable to MySQL/SQLite)
+- Slightly more complex error handling
 
 ### 2.3 Availability Search Algorithm
 
@@ -167,10 +167,10 @@ async findAvailableSlots(
 4. Sort by start time, return top N
 
 **Trade-off**:
-- ✅ Accurate results respecting all constraints
-- ✅ Reasonable performance for typical use cases
-- ❌ Could be slow for very long date ranges (mitigated by 30-day limit)
-- ❌ No precomputation (considered but rejected due to complexity)
+- Accurate results respecting all constraints
+- Reasonable performance for typical use cases
+- Could be slow for very long date ranges (mitigated by 30-day limit)
+- No precomputation (considered but rejected due to complexity)
 
 ### 2.4 Timezone Handling
 
@@ -197,10 +197,10 @@ const whStart = extractTimeString(workingHours.startTime); // "08:00"
 - Tenant timezone allows proper display and validation
 
 **Trade-off**:
-- ✅ Handles DST transitions correctly
-- ✅ Supports multi-timezone deployments
-- ❌ Requires careful conversion at boundaries
-- ❌ More complex than naive local time storage
+- Handles DST transitions correctly
+- Supports multi-timezone deployments
+- Requires careful conversion at boundaries
+- More complex than naive local time storage
 
 ---
 
@@ -573,11 +573,11 @@ psql $DATABASE_URL < db/ddl.sql
 This design prioritizes **correctness** and **reliability** over premature optimization. The multi-layered conflict detection ensures zero double-bookings even under high concurrency. The architecture supports the target load of 50,000 bookings/day with room to scale 10x without major changes.
 
 **Key Strengths**:
-- ✅ Bulletproof conflict detection (application + database)
-- ✅ Proper timezone handling
-- ✅ Multi-tenant isolation
-- ✅ Comprehensive testing
-- ✅ Clear separation of concerns
+- Bulletproof conflict detection (application + database)
+- Proper timezone handling
+- Multi-tenant isolation
+- Comprehensive testing
+- Clear separation of concerns
 
 **Known Limitations**:
 - PostgreSQL-specific (exclusion constraints)

@@ -368,9 +368,9 @@ The backend implements comprehensive resilience patterns using `nestjs-resilienc
 - **Fallback**: Graceful degradation
 
 **Applied to:**
-- ✅ **AppointmentApplicationService** - All CRUD operations
-- ✅ **AvailabilityService** - Slot search with fallback
-- ✅ **ConflictDetectionService** - Conflict checking
+- AppointmentApplicationService - All CRUD operations
+- AvailabilityService - Slot search with fallback
+- ConflictDetectionService - Conflict checking
 
 **Usage:**
 ```typescript

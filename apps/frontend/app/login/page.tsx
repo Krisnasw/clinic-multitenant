@@ -47,20 +47,20 @@ function LoginForm() {
 
   return (
     <div className="min-h-screen flex">
-      {/* Left Side - Branding */}
+      {}
       <div className="hidden lg:flex lg:w-1/2 bg-gradient-to-br from-blue-600 via-blue-700 to-blue-800 relative overflow-hidden">
-        {/* Decorative circles */}
+        {}
         <div className="absolute top-20 left-20 w-72 h-72 bg-blue-500/20 rounded-full blur-3xl" />
         <div className="absolute bottom-20 right-20 w-96 h-96 bg-blue-400/20 rounded-full blur-3xl" />
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 bg-white/5 rounded-full blur-2xl" />
 
-        {/* Decorative lines */}
+        {}
         <div className="absolute top-1/4 right-0 w-64 h-0.5 bg-white/20 rotate-45" />
         <div className="absolute bottom-1/3 left-0 w-48 h-0.5 bg-white/20 -rotate-45" />
         <div className="absolute top-1/2 right-1/4 w-32 h-0.5 bg-white/20 rotate-12" />
 
         <div className="relative z-10 flex flex-col justify-between p-12 text-white w-full">
-          {/* Logo */}
+          {}
           <div className="flex items-center gap-3">
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-white/10 backdrop-blur-sm border border-white/20">
               <Calendar className="h-6 w-6 text-white" />
@@ -71,7 +71,7 @@ function LoginForm() {
             </div>
           </div>
 
-          {/* Main Content */}
+          {}
           <div className="space-y-8">
             <div>
               <h2 className="text-4xl font-bold mb-4 leading-tight">
@@ -87,7 +87,7 @@ function LoginForm() {
               </p>
             </div>
 
-            {/* Features */}
+            {}
             <div className="space-y-4">
               <div className="flex items-center gap-3 bg-white/10 backdrop-blur-sm rounded-lg p-4 border border-white/20">
                 <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-white/20">
@@ -125,7 +125,7 @@ function LoginForm() {
             </div>
           </div>
 
-          {/* Footer */}
+          {}
           <div className="flex items-center gap-6 text-sm text-blue-100">
             <span>© 2025 Clinic Tenant</span>
             <span>•</span>
@@ -134,10 +134,10 @@ function LoginForm() {
         </div>
       </div>
 
-      {/* Right Side - Login Form */}
+      {}
       <div className="flex-1 flex items-center justify-center p-8 bg-gray-50">
         <div className="w-full max-w-md">
-          {/* Mobile Logo */}
+          {}
           <div className="lg:hidden flex items-center gap-3 mb-8">
             <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-600">
               <Calendar className="h-6 w-6 text-white" />
@@ -239,7 +239,7 @@ function LoginForm() {
               </p>
             </div>
 
-            {/* Demo Credentials */}
+            {}
             <div className="mt-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
               <p className="text-xs font-semibold text-blue-900 mb-2">
                 Demo Credentials:

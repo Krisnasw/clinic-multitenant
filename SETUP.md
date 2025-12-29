@@ -15,32 +15,35 @@ Complete setup instructions for the Multi-Tenant Clinic Scheduling System.
 ### Required Software
 
 1. **Bun** (recommended) or Node.js >= 18
+
    ```bash
    # Install Bun (macOS/Linux)
    curl -fsSL https://bun.sh/install | bash
-   
+
    # Or use Node.js
    # Download from https://nodejs.org/
    ```
 
 2. **PostgreSQL** >= 14
+
    ```bash
    # macOS (Homebrew)
    brew install postgresql@16
    brew services start postgresql@16
-   
+
    # Ubuntu/Debian
    sudo apt-get install postgresql-16 postgresql-contrib-16
    sudo systemctl start postgresql
-   
+
    # Or use Docker (see below)
    ```
 
 3. **Docker** & Docker Compose (optional, for database)
+
    ```bash
    # macOS
    brew install --cask docker
-   
+
    # Ubuntu/Debian
    sudo apt-get install docker.io docker-compose
    ```
@@ -80,6 +83,7 @@ docker exec -it clinic_scheduling_db psql -U postgres -d clinic_scheduling
 ```
 
 The database will be available at:
+
 - **Host**: localhost
 - **Port**: 5432
 - **Database**: clinic_scheduling
@@ -180,6 +184,7 @@ nano .env  # or use your preferred editor
 ```
 
 **For Docker Compose setup**, the defaults work:
+
 ```env
 # Database
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/clinic_scheduling
@@ -202,6 +207,7 @@ SWAGGER_PATH=docs
 ```
 
 **For remote database**, update accordingly:
+
 ```env
 DATABASE_URL=postgresql://user:password@host:5432/clinic_scheduling
 DB_HOST=your-db-host.com
@@ -232,19 +238,22 @@ bun run start:dev
 npm run start:dev
 ```
 
-You should see:
+You should see output indicating:
+
 ```
-✓ Application is running on: http://0.0.0.0:3001
-✓ Swagger documentation: http://0.0.0.0:3001/docs
+Application is running on: http://0.0.0.0:3001
+Swagger documentation: http://0.0.0.0:3001/docs
 ```
 
 ### 5. Verify Backend
 
 Open your browser:
+
 - **API Health**: http://localhost:3001
 - **Swagger Docs**: http://localhost:3001/docs
 
 Or use curl:
+
 ```bash
 # Health check
 curl http://localhost:3001
@@ -361,6 +370,7 @@ curl -X GET "http://localhost:3001/doctors" \
 **Error**: `ECONNREFUSED` or `Connection refused`
 
 **Solutions**:
+
 ```bash
 # Check if PostgreSQL is running
 docker-compose ps  # For Docker
@@ -379,6 +389,7 @@ psql -U postgres -d clinic_scheduling -c "SELECT 1"
 **Error**: `Port 3001 is already in use`
 
 **Solutions**:
+
 ```bash
 # Find process using port
 lsof -i :3001
@@ -396,6 +407,7 @@ bun run start:dev
 **Error**: `extension "btree_gist" does not exist`
 
 **Solutions**:
+
 ```bash
 # Connect to database
 psql -U postgres -d clinic_scheduling
@@ -415,6 +427,7 @@ CREATE EXTENSION IF NOT EXISTS btree_gist;
 **Error**: `Cannot find module '@prisma/client'`
 
 **Solutions**:
+
 ```bash
 # Generate Prisma client
 cd apps/backend
@@ -434,6 +447,7 @@ bun run start:dev
 **This is expected behavior!** It means the conflict detection is working.
 
 The API should return 400 Bad Request with details:
+
 ```json
 {
   "message": "Scheduling conflict detected",
@@ -446,6 +460,7 @@ The API should return 400 Bad Request with details:
 **Error**: `Access to fetch has been blocked by CORS policy`
 
 **Solutions**:
+
 ```bash
 # Check backend .env
 CORS_ORIGIN=http://localhost:5173
@@ -459,6 +474,7 @@ bun run start:dev
 **Problem**: Database is empty after running seed script
 
 **Solutions**:
+
 ```bash
 # Check if DDL ran first
 psql -U postgres -d clinic_scheduling -c "\dt"
@@ -568,21 +584,25 @@ bun run start:prod
 
 ## Next Steps
 
-1. ✅ Verify all endpoints work
-2. ✅ Test conflict detection
-3. ✅ Test multi-tenant isolation
-4. ✅ Review Swagger documentation
-5. ✅ Explore the codebase
-6. ✅ Read DESIGN.md for architecture details
-7. ✅ Read db/RATIONALE.md for database design
+After completing the setup, you should:
+
+1. Verify all API endpoints are working correctly
+2. Test the conflict detection mechanism
+3. Confirm multi-tenant isolation is functioning
+4. Review the Swagger documentation
+5. Explore the codebase structure
+6. Read DESIGN.md for detailed architecture information
+7. Study db/RATIONALE.md to understand database design decisions
 
 ## Getting Help
 
-- **Documentation**: See README.md and DESIGN.md
-- **API Docs**: http://localhost:3001/docs
-- **Database Schema**: apps/backend/db/RATIONALE.md
-- **Prisma Docs**: https://www.prisma.io/docs
-- **Issues**: Open a GitHub issue
+If you encounter issues or need clarification:
+
+- Review the main documentation in README.md and DESIGN.md
+- Check the API documentation at http://localhost:3001/docs
+- Consult the database schema rationale in apps/backend/db/RATIONALE.md
+- Refer to Prisma documentation at https://www.prisma.io/docs
+- Open a GitHub issue for bugs or feature requests
 
 ## Useful Commands
 
@@ -611,4 +631,4 @@ bun run lint                      # Lint code
 
 ---
 
-**Congratulations!** Your Multi-Tenant Clinic Scheduling System is now set up and running. 🎉
+Your Multi-Tenant Clinic Scheduling System is now set up and running successfully.

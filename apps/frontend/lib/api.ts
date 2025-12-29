@@ -9,24 +9,20 @@ export const api = axios.create({
   },
 });
 
-// Initialize with default tenant
 let currentTenantId = '1';
 
-// Set tenant ID dynamically
 export const setTenantId = (tenantId: string) => {
   currentTenantId = tenantId;
   api.defaults.headers.common['X-Tenant-Id'] = tenantId;
 };
 
-// Request interceptor to ensure X-Tenant-Id and Authorization headers are always present
 api.interceptors.request.use(
   (config) => {
-    // Ensure X-Tenant-Id header is always set
+
     if (!config.headers['X-Tenant-Id']) {
       config.headers['X-Tenant-Id'] = currentTenantId;
     }
 
-    // Add Authorization header if token exists (except for auth endpoints)
     const isAuthEndpoint = config.url?.includes('/auth/');
     if (!isAuthEndpoint && typeof window !== 'undefined') {
       const token = localStorage.getItem('access_token');
@@ -42,13 +38,11 @@ api.interceptors.request.use(
   }
 );
 
-// Response interceptor to handle token refresh
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
 
-    // If error is 401 and we haven't tried to refresh yet
     if (error.response?.status === 401 && !originalRequest._retry) {
       originalRequest._retry = true;
 
@@ -56,7 +50,7 @@ api.interceptors.response.use(
         const refreshToken = localStorage.getItem('refresh_token');
         
         if (!refreshToken) {
-          // No refresh token, redirect to login
+
           if (typeof window !== 'undefined') {
             localStorage.removeItem('access_token');
             localStorage.removeItem('refresh_token');
@@ -66,24 +60,20 @@ api.interceptors.response.use(
           return Promise.reject(error);
         }
 
-        // Try to refresh the token
         const response = await axios.post(`${API_BASE_URL}/auth/refresh`, {
           refreshToken,
         });
 
         const { access_token, refresh_token } = response.data.data;
 
-        // Update tokens in localStorage
         localStorage.setItem('access_token', access_token);
         localStorage.setItem('refresh_token', refresh_token);
 
-        // Update the failed request with new token
         originalRequest.headers.Authorization = `Bearer ${access_token}`;
 
-        // Retry the original request
         return api(originalRequest);
       } catch (refreshError) {
-        // Refresh failed, redirect to login
+
         if (typeof window !== 'undefined') {
           localStorage.removeItem('access_token');
           localStorage.removeItem('refresh_token');
@@ -98,10 +88,8 @@ api.interceptors.response.use(
   }
 );
 
-// Initialize with default tenant
 setTenantId('1');
 
-// Types matching backend response structure
 export interface Doctor {
   id: number;
   tenantId: number;
@@ -195,7 +183,6 @@ export interface Appointment {
   };
 }
 
-// API Response wrapper
 interface ApiResponse<T> {
   statusCode: number;
   message: string;
@@ -204,7 +191,6 @@ interface ApiResponse<T> {
   path: string;
 }
 
-// Auth types
 export interface AuthResponse {
   access_token: string;
   refresh_token: string;
@@ -231,7 +217,6 @@ export interface RegisterRequest {
   dateOfBirth?: string;
 }
 
-// API Functions
 export const authApi = {
   login: (data: LoginRequest) => api.post<ApiResponse<AuthResponse>>('/auth/login', data),
   register: (data: RegisterRequest) => api.post<ApiResponse<AuthResponse>>('/auth/register', data),

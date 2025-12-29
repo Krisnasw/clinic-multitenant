@@ -9,7 +9,7 @@ describe('ConflictDetectionService', () => {
   let mockBreakRepository: jest.Mocked<IBreakRepository>;
 
   beforeEach(() => {
-    // Create mock repositories
+
     mockAppointmentRepository = {
       save: jest.fn(),
       findById: jest.fn(),
@@ -26,7 +26,6 @@ describe('ConflictDetectionService', () => {
       delete: jest.fn(),
     };
 
-    // Create service instance with mocked dependencies
     service = new ConflictDetectionService(
       mockAppointmentRepository,
       mockBreakRepository,
@@ -80,7 +79,6 @@ describe('ConflictDetectionService', () => {
       mockAppointmentRepository.findByRoomAndTimeRange.mockResolvedValue([]);
       mockBreakRepository.findByResourceAndTimeRange.mockResolvedValue([]);
 
-      // New appointment starts exactly when previous ends (closed-open interval)
       const timeSlot = new TimeSlot(
         new Date('2025-12-29T10:00:00Z'),
         new Date('2025-12-29T11:00:00Z'),
@@ -109,7 +107,6 @@ describe('ConflictDetectionService', () => {
       mockAppointmentRepository.findByRoomAndTimeRange.mockResolvedValue([]);
       mockBreakRepository.findByResourceAndTimeRange.mockResolvedValue([]);
 
-      // Appointment ending exactly when existing starts
       const timeSlot = new TimeSlot(
         new Date('2025-12-29T08:00:00Z'),
         new Date('2025-12-29T09:00:00Z'),
@@ -161,7 +158,6 @@ describe('ConflictDetectionService', () => {
         serviceConfig,
       );
 
-      // Should conflict because existing appointment needs 10 min buffer after
       expect(result.hasConflict).toBe(true);
     });
 
@@ -177,7 +173,6 @@ describe('ConflictDetectionService', () => {
       mockAppointmentRepository.findByRoomAndTimeRange.mockResolvedValue([]);
       mockBreakRepository.findByResourceAndTimeRange.mockResolvedValue([]);
 
-      // Start 15 minutes after existing ends (more than 10 min buffer)
       const timeSlot = new TimeSlot(
         new Date('2025-12-29T09:45:00Z'),
         new Date('2025-12-29T10:15:00Z'),

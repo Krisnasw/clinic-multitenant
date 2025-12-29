@@ -56,28 +56,24 @@ export class AvailabilityController {
     const from = new Date(query.from);
     const to = new Date(query.to);
 
-    // Validate date range
     if (from >= to) {
       throw new BadRequestException('Start date must be before end date');
     }
 
-    // Validate date range is not too large (max 30 days)
     const daysDiff = (to.getTime() - from.getTime()) / (1000 * 60 * 60 * 24);
     if (daysDiff > 30) {
       throw new BadRequestException('Date range cannot exceed 30 days');
     }
 
-    // Get service details
     const service = await this.serviceRepository.findByIdWithDoctors(query.serviceId, tenantId);
     if (!service) {
       throw new BadRequestException('Service not found');
     }
 
-    // Parse doctorIds if provided
     let doctorIdsFilter: number[] | undefined;
     if (query.doctorIds) {
       doctorIdsFilter = query.doctorIds.split(',').map(id => parseInt(id.trim(), 10));
-      // Validate all IDs are valid numbers
+
       if (doctorIdsFilter.some(id => isNaN(id))) {
         throw new BadRequestException('Invalid doctor IDs format');
       }
@@ -85,7 +81,6 @@ export class AvailabilityController {
       doctorIdsFilter = [query.doctorId];
     }
 
-    // Find available slots
     const limit = query.limit || 3;
     const availableSlots = await this.availabilityService.findAvailableSlots(
       query.serviceId,
@@ -96,7 +91,6 @@ export class AvailabilityController {
       doctorIdsFilter,
     );
 
-    // Enrich slots with doctor names
     const enrichedSlots: TimeSlotDto[] = await Promise.all(
       availableSlots.map(async (slot) => {
         const doctor = await this.doctorRepository.findById(slot.doctorId, tenantId);
@@ -153,30 +147,25 @@ export class AvailabilityController {
     const fromDate = new Date(from);
     const toDate = new Date(to);
 
-    // Validate date range
     if (fromDate >= toDate) {
       throw new BadRequestException('Start date must be before end date');
     }
 
-    // Validate date range is not too large (max 30 days)
     const daysDiff = (toDate.getTime() - fromDate.getTime()) / (1000 * 60 * 60 * 24);
     if (daysDiff > 30) {
       throw new BadRequestException('Date range cannot exceed 30 days');
     }
 
-    // Validate doctor exists
     const doctor = await this.doctorRepository.findById(doctorId, tenantId);
     if (!doctor) {
       throw new BadRequestException('Doctor not found');
     }
 
-    // Get service details
     const service = await this.serviceRepository.findById(serviceId, tenantId);
     if (!service) {
       throw new BadRequestException('Service not found');
     }
 
-    // Find available slots for this doctor
     const availableSlots = await this.availabilityService.getDoctorAvailability(
       doctorId,
       tenantId,
