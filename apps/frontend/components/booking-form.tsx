@@ -17,6 +17,7 @@ import {
   Check,
 } from "lucide-react";
 import { toast } from "sonner";
+import { useAuth } from "@/lib/auth-context";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Calendar } from "@/components/ui/calendar";
@@ -58,6 +59,7 @@ export function BookingForm({
   tenantId,
 }: BookingFormProps) {
   const queryClient = useQueryClient();
+  const { user, isAuthenticated } = useAuth();
 
   // Wizard state
   const [currentStep, setCurrentStep] = useState<WizardStep>("service");
@@ -75,6 +77,13 @@ export function BookingForm({
   const [notes, setNotes] = useState<string>("");
   const [isSearching, setIsSearching] = useState(false);
 
+  // Auto-fill patient if user is logged in
+  useEffect(() => {
+    if (isAuthenticated && user) {
+      setSelectedPatient(user.id.toString());
+    }
+  }, [isAuthenticated, user]);
+
   // Reset wizard when tenant changes
   useEffect(() => {
     if (tenantId) {
@@ -85,11 +94,11 @@ export function BookingForm({
       setToDate(new Date(Date.now() + 7 * 24 * 60 * 60 * 1000));
       setAvailableSlots([]);
       setSelectedSlot(null);
-      setSelectedPatient("");
+      setSelectedPatient(isAuthenticated && user ? user.id.toString() : "");
       setNotes("");
       setIsSearching(false);
     }
-  }, [tenantId]);
+  }, [tenantId, isAuthenticated, user]);
 
   // Fetch data
   const { data: servicesData } = useQuery({
@@ -663,38 +672,61 @@ export function BookingForm({
                   Patient Information
                 </h3>
                 <div className="space-y-4">
-                  <div>
-                    <label className="text-sm font-medium text-gray-700 mb-2 block">
-                      Select Patient
-                    </label>
-                    <Select
-                      value={selectedPatient}
-                      onValueChange={setSelectedPatient}
-                    >
-                      <SelectTrigger className="h-12 border-gray-300 bg-white hover:border-blue-400 focus:border-blue-500 focus:ring-blue-500/20">
-                        <SelectValue placeholder="Choose a patient" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {patients.map((patient) => (
-                          <SelectItem
-                            key={patient.id}
-                            value={patient.id.toString()}
-                          >
-                            <div className="flex flex-col">
-                              <span className="font-medium">
-                                {patient.firstName} {patient.lastName}
-                              </span>
-                              {patient.email && (
-                                <span className="text-xs text-gray-500">
-                                  {patient.email}
+                  {isAuthenticated && user ? (
+                    <div className="bg-blue-50 border-2 border-blue-200 rounded-lg p-4">
+                      <div className="flex items-start gap-3">
+                        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-blue-600">
+                          <User className="h-6 w-6 text-white" />
+                        </div>
+                        <div className="flex-1">
+                          <p className="text-sm text-blue-800 font-medium mb-1">
+                            Booking as:
+                          </p>
+                          <p className="text-lg font-bold text-gray-900">
+                            {user.firstName} {user.lastName}
+                          </p>
+                          {user.email && (
+                            <p className="text-sm text-gray-600 mt-0.5">
+                              {user.email}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div>
+                      <label className="text-sm font-medium text-gray-700 mb-2 block">
+                        Select Patient
+                      </label>
+                      <Select
+                        value={selectedPatient}
+                        onValueChange={setSelectedPatient}
+                      >
+                        <SelectTrigger className="h-12 border-gray-300 bg-white hover:border-blue-400 focus:border-blue-500 focus:ring-blue-500/20">
+                          <SelectValue placeholder="Choose a patient" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {patients.map((patient) => (
+                            <SelectItem
+                              key={patient.id}
+                              value={patient.id.toString()}
+                            >
+                              <div className="flex flex-col">
+                                <span className="font-medium">
+                                  {patient.firstName} {patient.lastName}
                                 </span>
-                              )}
-                            </div>
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                                {patient.email && (
+                                  <span className="text-xs text-gray-500">
+                                    {patient.email}
+                                  </span>
+                                )}
+                              </div>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  )}
 
                   <div>
                     <label className="text-sm font-medium text-gray-700 mb-2 block">

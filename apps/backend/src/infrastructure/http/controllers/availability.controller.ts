@@ -10,7 +10,7 @@ import {
   BadRequestException,
   Inject,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiSecurity, ApiParam, ApiQuery } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiSecurity, ApiParam, ApiQuery, ApiBearerAuth } from '@nestjs/swagger';
 import { TenantGuard } from '../../../common/guards/tenant.guard';
 import { TenantId } from '../../../common/decorators/tenant-id.decorator';
 import { ApiResponseInterceptor } from '../../../common/interceptors';
@@ -22,6 +22,7 @@ import { IServiceRepository } from '../../../core/domain/clinic/repositories/ser
 import { IDoctorRepository } from '../../../core/domain/clinic/repositories/doctor.repository.interface';
 
 @ApiTags('Availability')
+@ApiBearerAuth('bearer')
 @Controller('availability')
 @UseGuards(TenantGuard)
 @ApiSecurity('X-Tenant-Id')

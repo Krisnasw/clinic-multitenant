@@ -11,7 +11,7 @@ import {
   ParseIntPipe,
   UseInterceptors,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiSecurity } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiSecurity, ApiBearerAuth } from '@nestjs/swagger';
 import { AppointmentApplicationService } from '../../../core/application/services/appointment.service';
 import { CreateAppointmentDto } from '../../../common/dtos/appointment/create-appointment.dto';
 import { AppointmentResponseDto } from '../../../common/dtos/appointment/appointment-response.dto';
@@ -23,6 +23,7 @@ import { ResourceNotFoundException } from '../../../common/exceptions/scheduling
 import { Idempotent } from '../../../common/decorators/idempotency.decorator';
 
 @ApiTags('Appointments')
+@ApiBearerAuth('bearer')
 @ApiSecurity('X-Tenant-Id')
 @UseInterceptors(ApiResponseInterceptor, IdempotencyInterceptor)
 @Controller('appointments')
