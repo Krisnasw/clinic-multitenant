@@ -1,12 +1,19 @@
 import { Module } from '@nestjs/common';
+import { JwtModule } from '@nestjs/jwt';
+import { PassportModule } from '@nestjs/passport';
+import { ConfigModule as NestConfigModule } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
 import { AppointmentsController } from './controllers/appointments.controller';
 import { AvailabilityController } from './controllers/availability.controller';
 import { DoctorsController } from './controllers/doctors.controller';
 import { PatientsController } from './controllers/patients.controller';
+import { AuthController } from './controllers/auth.controller';
 import { PrismaModule } from '../persistence/prisma/prisma.module';
+import { ConfigService } from '../config/config.service';
 import { AppointmentApplicationService } from '../../core/application/services/appointment.service';
 import { DoctorService } from '../../core/application/services/doctor.service';
 import { PatientService } from '../../core/application/services/patient.service';
+import { AuthService } from '../../core/application/services/auth.service';
 import { AppointmentRepository } from '../persistence/prisma/repositories/appointment.repository';
 import { DoctorRepository } from '../persistence/prisma/repositories/doctor.repository';
 import { PatientRepository } from '../persistence/prisma/repositories/patient.repository';
@@ -20,6 +27,8 @@ import { WorkingHoursService } from '../../core/domain/scheduling/services/worki
 import { BreakRepository } from '../persistence/prisma/repositories/break.repository';
 import { ServicesController } from './controllers/service.controller';
 import { ClinicServiceService } from 'src/core/application/services/clinic-service.service';
+import { JwtStrategy } from './strategies/jwt.strategy';
+import { JwtAuthGuard } from './guards/jwt-auth.guard';
 
 const APPOINTMENT_REPOSITORY = 'IAppointmentRepository';
 const BREAK_REPOSITORY = 'IBreakRepository';
@@ -30,15 +39,30 @@ const TENANT_REPOSITORY = 'ITenantRepository';
 const WORKING_HOURS_REPOSITORY = 'IWorkingHoursRepository';
 
 @Module({
-  imports: [PrismaModule],
+  imports: [
+    PrismaModule,
+    NestConfigModule.forRoot(),
+    PassportModule,
+    JwtModule.register({
+      secret: process.env.JWT_SECRET || 'your-secret-key-change-in-production',
+      signOptions: { expiresIn: '7d' },
+    }),
+  ],
   controllers: [
     AppointmentsController,
     AvailabilityController,
     DoctorsController,
     PatientsController,
     ServicesController,
+    AuthController,
   ],
   providers: [
+    {
+      provide: APP_GUARD,
+      useClass: JwtAuthGuard,
+    },
+    JwtStrategy,
+    AuthService,
     {
       provide: APPOINTMENT_REPOSITORY,
       useClass: AppointmentRepository,

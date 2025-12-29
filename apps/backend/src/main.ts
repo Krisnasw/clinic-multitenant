@@ -65,6 +65,17 @@ async function bootstrap() {
       .setDescription(configService.swagger.description)
       .setVersion(configService.swagger.version)
       .addServer(`${configService.swagger.scheme}://localhost:${configService.app.port}`, 'Local development')
+      .addBearerAuth(
+        {
+          type: 'http',
+          scheme: 'bearer',
+          bearerFormat: 'JWT',
+          name: 'Authorization',
+          description: 'Enter JWT token',
+          in: 'header',
+        },
+        'bearer',
+      )
       .addApiKey(
         {
           type: 'apiKey',

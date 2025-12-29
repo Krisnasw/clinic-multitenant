@@ -18,16 +18,82 @@ export const setTenantId = (tenantId: string) => {
   api.defaults.headers.common['X-Tenant-Id'] = tenantId;
 };
 
-// Request interceptor to ensure X-Tenant-Id is always present
+// Request interceptor to ensure X-Tenant-Id and Authorization headers are always present
 api.interceptors.request.use(
   (config) => {
     // Ensure X-Tenant-Id header is always set
     if (!config.headers['X-Tenant-Id']) {
       config.headers['X-Tenant-Id'] = currentTenantId;
     }
+
+    // Add Authorization header if token exists (except for auth endpoints)
+    const isAuthEndpoint = config.url?.includes('/auth/');
+    if (!isAuthEndpoint && typeof window !== 'undefined') {
+      const token = localStorage.getItem('access_token');
+      if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+      }
+    }
+
     return config;
   },
   (error) => {
+    return Promise.reject(error);
+  }
+);
+
+// Response interceptor to handle token refresh
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const originalRequest = error.config;
+
+    // If error is 401 and we haven't tried to refresh yet
+    if (error.response?.status === 401 && !originalRequest._retry) {
+      originalRequest._retry = true;
+
+      try {
+        const refreshToken = localStorage.getItem('refresh_token');
+        
+        if (!refreshToken) {
+          // No refresh token, redirect to login
+          if (typeof window !== 'undefined') {
+            localStorage.removeItem('access_token');
+            localStorage.removeItem('refresh_token');
+            localStorage.removeItem('user');
+            window.location.href = '/login';
+          }
+          return Promise.reject(error);
+        }
+
+        // Try to refresh the token
+        const response = await axios.post(`${API_BASE_URL}/auth/refresh`, {
+          refreshToken,
+        });
+
+        const { access_token, refresh_token } = response.data.data;
+
+        // Update tokens in localStorage
+        localStorage.setItem('access_token', access_token);
+        localStorage.setItem('refresh_token', refresh_token);
+
+        // Update the failed request with new token
+        originalRequest.headers.Authorization = `Bearer ${access_token}`;
+
+        // Retry the original request
+        return api(originalRequest);
+      } catch (refreshError) {
+        // Refresh failed, redirect to login
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem('access_token');
+          localStorage.removeItem('refresh_token');
+          localStorage.removeItem('user');
+          window.location.href = '/login';
+        }
+        return Promise.reject(refreshError);
+      }
+    }
+
     return Promise.reject(error);
   }
 );
@@ -138,7 +204,40 @@ interface ApiResponse<T> {
   path: string;
 }
 
+// Auth types
+export interface AuthResponse {
+  access_token: string;
+  refresh_token: string;
+  patient: {
+    id: number;
+    email: string;
+    firstName: string;
+    lastName: string;
+    tenantId: number;
+  };
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface RegisterRequest {
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  phone?: string;
+  dateOfBirth?: string;
+}
+
 // API Functions
+export const authApi = {
+  login: (data: LoginRequest) => api.post<ApiResponse<AuthResponse>>('/auth/login', data),
+  register: (data: RegisterRequest) => api.post<ApiResponse<AuthResponse>>('/auth/register', data),
+  refresh: (refreshToken: string) => api.post<ApiResponse<{ access_token: string; refresh_token: string }>>('/auth/refresh', { refreshToken }),
+};
+
 export const doctorsApi = {
   getAll: () => api.get<ApiResponse<Doctor[]>>('/doctors'),
   getById: (id: number) => api.get<ApiResponse<Doctor>>(`/doctors/${id}`),

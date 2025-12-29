@@ -350,6 +350,9 @@ async function main() {
   logger.log('Service-device relationships created');
 
   logger.log('Creating patients...');
+  // Password: "password123" hashed with bcrypt
+  const hashedPassword = '$2b$10$R4SjPX7r/yyp.3hdeMIWS.1icQtagv9ZFyZ.iHYcm8syed2sUsjju';
+  
   const patient1 = await prisma.patient.upsert({
     where: { id: 1 },
     update: {},
@@ -359,6 +362,7 @@ async function main() {
       firstName: 'Max',
       lastName: 'Mustermann',
       email: 'max.mustermann@example.com',
+      password: hashedPassword,
       phone: '+49 30 12345678',
       dateOfBirth: new Date('1985-05-15'),
     },
@@ -373,12 +377,13 @@ async function main() {
       firstName: 'Erika',
       lastName: 'Musterfrau',
       email: 'erika.musterfrau@example.com',
+      password: hashedPassword,
       phone: '+49 30 87654321',
       dateOfBirth: new Date('1990-08-20'),
     },
   });
 
-  logger.log('Patients created');
+  logger.log('Patients created with default password: password123');
 
   logger.log('Creating working hours...');
 

@@ -11,7 +11,7 @@ import {
   ParseIntPipe,
   UseInterceptors,
 } from '@nestjs/common';
-import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiSecurity } from '@nestjs/swagger';
+import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiSecurity, ApiBearerAuth } from '@nestjs/swagger';
 import { PatientService } from '../../../core/application/services/patient.service';
 import { CreatePatientDto } from '../../../common/dtos/patient/create-patient.dto';
 import { UpdatePatientDto } from '../../../common/dtos/patient/update-patient.dto';
@@ -20,6 +20,7 @@ import { TenantId } from '../../../common/decorators/tenant-id.decorator';
 import { ApiResponseInterceptor } from 'src/common/interceptors';
 
 @ApiTags('Patients')
+@ApiBearerAuth('bearer')
 @ApiSecurity('X-Tenant-Id')
 @UseInterceptors(ApiResponseInterceptor)
 @Controller('patients')
