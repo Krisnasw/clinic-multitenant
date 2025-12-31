@@ -9,14 +9,15 @@ import { doctorsApi, type Appointment } from '@/lib/api';
 interface DoctorScheduleProps {
   doctorId: number;
   date: Date;
+  tenantId?: string;
 }
 
-export function DoctorSchedule({ doctorId, date }: DoctorScheduleProps) {
+export function DoctorSchedule({ doctorId, date, tenantId }: DoctorScheduleProps) {
   const from = format(date, 'yyyy-MM-dd') + 'T00:00:00Z';
   const to = format(date, 'yyyy-MM-dd') + 'T23:59:59Z';
 
   const { data, isLoading } = useQuery({
-    queryKey: ['doctor-schedule', doctorId, from, to],
+    queryKey: ['doctor-schedule', tenantId, doctorId, from, to],
     queryFn: () => doctorsApi.getSchedule(doctorId, from, to),
     refetchInterval: 10000, // Refresh every 10 seconds
   });
@@ -95,6 +96,21 @@ export function DoctorSchedule({ doctorId, date }: DoctorScheduleProps) {
 
                 {}
                 <div className="space-y-2 text-sm">
+                  {/* Doctor */}
+                  {appointment.doctor && (
+                    <div className="flex items-center gap-2 text-gray-600">
+                      <Stethoscope className="h-4 w-4 text-gray-400" />
+                      <span className="font-medium">
+                        Dr. {appointment.doctor.firstName} {appointment.doctor.lastName}
+                      </span>
+                      {appointment.doctor.specialization && (
+                        <span className="text-xs text-gray-400">
+                          • {appointment.doctor.specialization}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
                   {}
                   {appointment.patient && (
                     <div className="flex items-center gap-2 text-gray-600">

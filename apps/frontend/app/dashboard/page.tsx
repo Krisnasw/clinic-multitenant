@@ -74,7 +74,7 @@ function DashboardContent() {
         {}
         {selectedDoctorId && (
           <div className="mt-8">
-            <DoctorSchedule doctorId={selectedDoctorId} date={selectedDate} />
+            <DoctorSchedule doctorId={selectedDoctorId} date={selectedDate} tenantId={selectedTenant} />
           </div>
         )}
       </main>

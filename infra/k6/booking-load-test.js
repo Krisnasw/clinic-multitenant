@@ -17,12 +17,22 @@
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 import { Rate, Counter } from 'k6/metrics';
+import { SharedArray } from 'k6/data';
 
 // Custom metrics
 const bookingSuccessRate = new Rate('booking_success_rate');
 const bookingConflictRate = new Rate('booking_conflict_rate');
 const bookingsCreated = new Counter('bookings_created');
 const bookingsCancelled = new Counter('bookings_cancelled');
+
+// Test users
+const users = new SharedArray('users', function () {
+  return [
+    { email: 'loadtest1@example.com', password: 'Test123!@#', tenantId: 1 },
+    { email: 'loadtest2@example.com', password: 'Test123!@#', tenantId: 1 },
+    { email: 'loadtest3@example.com', password: 'Test123!@#', tenantId: 2 },
+  ];
+});
 
 export const options = {
   stages: [
@@ -46,14 +56,80 @@ export const options = {
 const BASE_URL = 'http://localhost:3001/api';
 
 // Test data
-const TENANTS = [1, 2];
 const DOCTORS = [1, 2, 3];
 const PATIENTS = [1, 2, 3, 4, 5];
 const SERVICES = [1, 2, 3];
 const ROOMS = [1, 2, 3];
 
-export default function () {
-  const tenantId = TENANTS[Math.floor(Math.random() * TENANTS.length)];
+// Setup: Authenticate users and get tokens
+export function setup() {
+  console.log('Authenticating test users...');
+  const tokens = [];
+
+  for (const user of users) {
+    // Try to register (might already exist)
+    http.post(
+      `${BASE_URL}/auth/register`,
+      JSON.stringify({
+        email: user.email,
+        password: user.password,
+        firstName: 'Load',
+        lastName: 'Test',
+        phone: '+1234567890',
+      }),
+      {
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Tenant-Id': user.tenantId.toString(),
+        },
+      }
+    );
+
+    // Login to get token
+    const loginRes = http.post(
+      `${BASE_URL}/auth/login`,
+      JSON.stringify({
+        email: user.email,
+        password: user.password,
+      }),
+      {
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Tenant-Id': user.tenantId.toString(),
+        },
+      }
+    );
+
+    if (loginRes.status === 200 || loginRes.status === 201) {
+      try {
+        const body = JSON.parse(loginRes.body);
+        const token = body.data.accessToken || body.data.access_token;
+        if (token) {
+          tokens.push({
+            token: token,
+            tenantId: user.tenantId,
+          });
+          console.log(`✓ User ${user.email} authenticated`);
+        }
+      } catch (e) {
+        console.error(`✗ Failed to parse login response for ${user.email}`);
+      }
+    }
+  }
+
+  console.log(`Setup complete. ${tokens.length} users authenticated.`);
+  return { tokens };
+}
+
+export default function (data) {
+  // Skip if no tokens available
+  if (!data.tokens || data.tokens.length === 0) {
+    console.error('No authentication tokens available');
+    return;
+  }
+
+  // Randomly select a user
+  const userAuth = data.tokens[Math.floor(Math.random() * data.tokens.length)];
   const serviceId = SERVICES[Math.floor(Math.random() * SERVICES.length)];
 
   // Step 1: Search for availability
@@ -67,7 +143,10 @@ export default function () {
 
   const availabilityUrl = `${BASE_URL}/availability?serviceId=${serviceId}&from=${from.toISOString()}&to=${to.toISOString()}&limit=5`;
   const availabilityRes = http.get(availabilityUrl, {
-    headers: { 'X-Tenant-Id': tenantId.toString() },
+    headers: {
+      'Authorization': `Bearer ${userAuth.token}`,
+      'X-Tenant-Id': userAuth.tenantId.toString(),
+    },
   });
 
   if (availabilityRes.status !== 200) {
@@ -111,7 +190,8 @@ export default function () {
     {
       headers: {
         'Content-Type': 'application/json',
-        'X-Tenant-Id': tenantId.toString(),
+        'Authorization': `Bearer ${userAuth.token}`,
+        'X-Tenant-Id': userAuth.tenantId.toString(),
         'X-Idempotency-Key': `k6-${__VU}-${__ITER}-${Date.now()}`,
       },
       tags: { name: 'create_appointment' },
@@ -140,7 +220,10 @@ export default function () {
     sleep(0.5);
 
     const getRes = http.get(`${BASE_URL}/appointments/${appointmentId}`, {
-      headers: { 'X-Tenant-Id': tenantId.toString() },
+      headers: {
+        'Authorization': `Bearer ${userAuth.token}`,
+        'X-Tenant-Id': userAuth.tenantId.toString(),
+      },
     });
 
     check(getRes, {
@@ -159,7 +242,10 @@ export default function () {
     sleep(0.5);
 
     const deleteRes = http.del(`${BASE_URL}/appointments/${appointmentId}`, null, {
-      headers: { 'X-Tenant-Id': tenantId.toString() },
+      headers: {
+        'Authorization': `Bearer ${userAuth.token}`,
+        'X-Tenant-Id': userAuth.tenantId.toString(),
+      },
     });
 
     check(deleteRes, {

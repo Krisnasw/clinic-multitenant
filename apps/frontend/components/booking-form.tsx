@@ -39,6 +39,7 @@ import {
   patientsApi,
   availabilityApi,
   appointmentsApi,
+  setTenantId,
   type AvailableSlot,
   type Doctor,
   type Service,
@@ -84,6 +85,12 @@ export function BookingForm({
 
   useEffect(() => {
     if (tenantId) {
+      // Update the API client's tenant ID first
+      setTenantId(tenantId);
+      
+      // Invalidate all queries to force refetch with new tenant
+      queryClient.invalidateQueries();
+
       setCurrentStep("service");
       setSelectedService(null);
       setSelectedDoctor(null);
@@ -95,20 +102,20 @@ export function BookingForm({
       setNotes("");
       setIsSearching(false);
     }
-  }, [tenantId, isAuthenticated, user]);
+  }, [tenantId, isAuthenticated, user, queryClient]);
 
   const { data: servicesData } = useQuery({
-    queryKey: ["services"],
+    queryKey: ["services", tenantId],
     queryFn: () => servicesApi.getAll(),
   });
 
   const { data: patientsData } = useQuery({
-    queryKey: ["patients"],
+    queryKey: ["patients", tenantId],
     queryFn: () => patientsApi.getAll(),
   });
 
   const { data: serviceDoctorsData } = useQuery({
-    queryKey: ["service-doctors", selectedService?.id],
+    queryKey: ["service-doctors", tenantId, selectedService?.id],
     queryFn: () => servicesApi.getDoctors(selectedService!.id),
     enabled: !!selectedService,
   });
@@ -133,7 +140,7 @@ export function BookingForm({
         from: `${format(fromDate, "yyyy-MM-dd")}T00:00:00Z`,
         to: `${format(toDate, "yyyy-MM-dd")}T23:59:59Z`,
         doctorId: selectedDoctor?.id,
-        limit: 20,
+        limit: 3,
       });
 
       setAvailableSlots(response.data.data.availableSlots);
@@ -273,7 +280,11 @@ export function BookingForm({
                 <div className="w-24 h-2 bg-gray-200 rounded-full overflow-hidden">
                   <div
                     className="h-full bg-gradient-to-r from-blue-500 to-blue-600 transition-all duration-500 ease-out"
-                    style={{ width: `${((currentStepIndex + 1) / steps.length) * 100}%` }}
+                    style={{
+                      width: `${
+                        ((currentStepIndex + 1) / steps.length) * 100
+                      }%`,
+                    }}
                   />
                 </div>
               </div>
@@ -285,7 +296,10 @@ export function BookingForm({
                 const isCompleted = index < currentStepIndex;
 
                 return (
-                  <div key={step.id} className="flex items-center flex-1 relative">
+                  <div
+                    key={step.id}
+                    className="flex items-center flex-1 relative"
+                  >
                     <div className="flex flex-col items-center flex-1 relative z-10">
                       {}
                       <div className="relative">
@@ -295,7 +309,7 @@ export function BookingForm({
                             {index + 1}
                           </div>
                         )}
-                        
+
                         <div
                           className={`flex h-14 w-14 items-center justify-center rounded-full transition-all duration-500 ${
                             isCompleted
@@ -319,7 +333,7 @@ export function BookingForm({
                             />
                           )}
                         </div>
-                        
+
                         {}
                         {isActive && (
                           <div className="absolute inset-0 rounded-full bg-blue-600 animate-ping opacity-20" />
@@ -348,7 +362,11 @@ export function BookingForm({
                               : "text-gray-400"
                           }`}
                         >
-                          {isCompleted ? "Completed" : isActive ? "In Progress" : "Pending"}
+                          {isCompleted
+                            ? "Completed"
+                            : isActive
+                            ? "In Progress"
+                            : "Pending"}
                         </span>
                       </div>
                     </div>
@@ -594,60 +612,84 @@ export function BookingForm({
                     </p>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-2 gap-3 max-h-[400px] overflow-y-auto p-4">
-                    {availableSlots.map((slot, index) => (
-                      <button
-                        key={index}
-                        onClick={() => handleBookSlot(slot)}
-                        className={`group relative rounded-xl p-4 text-left transition-all duration-300 ${
-                          selectedSlot === slot
-                            ? "bg-gradient-to-br from-blue-500 to-blue-600 shadow-lg shadow-blue-500/30 scale-[1.02] border-2 border-blue-400"
-                            : "border-2 border-gray-200 bg-white hover:border-blue-300 hover:shadow-md"
-                        }`}
-                      >
-                        {selectedSlot === slot && (
-                          <div className="absolute -top-2 -right-2 flex h-7 w-7 items-center justify-center rounded-full bg-green-500 shadow-lg z-10">
-                            <Check className="h-4 w-4 text-white" />
-                          </div>
-                        )}
-                        <div className="flex items-center gap-3">
-                          <div
-                            className={`flex h-10 w-10 items-center justify-center rounded-lg transition-all duration-300 ${
-                              selectedSlot === slot
-                                ? "bg-white/20 backdrop-blur-sm"
-                                : "bg-gray-100 group-hover:bg-blue-50"
-                            }`}
-                          >
-                            <Clock
-                              className={`h-5 w-5 ${
-                                selectedSlot === slot
-                                  ? "text-white"
-                                  : "text-gray-600 group-hover:text-blue-600"
-                              }`}
-                            />
-                          </div>
-                          <div>
-                            <div
-                              className={`font-bold ${
-                                selectedSlot === slot
-                                  ? "text-white"
-                                  : "text-gray-900"
-                              }`}
-                            >
-                              {format(new Date(slot.startsAt), "HH:mm")}
-                            </div>
-                            <div
-                              className={`text-xs ${
-                                selectedSlot === slot
-                                  ? "text-blue-100"
-                                  : "text-gray-500"
-                              }`}
-                            >
-                              {format(new Date(slot.startsAt), "MMM dd, yyyy")}
-                            </div>
-                          </div>
+                  <div className="space-y-4 max-h-[500px] overflow-y-auto p-4">
+                    {Object.entries(
+                      availableSlots.reduce((acc, slot) => {
+                        const dateKey = format(
+                          new Date(slot.startsAt),
+                          "yyyy-MM-dd"
+                        );
+                        if (!acc[dateKey]) acc[dateKey] = [];
+                        acc[dateKey].push(slot);
+                        return acc;
+                      }, {} as Record<string, AvailableSlot[]>)
+                    ).map(([dateKey, slots]) => (
+                      <div key={dateKey} className="space-y-2">
+                        <div className="sticky top-0 bg-gradient-to-r from-gray-50 to-gray-100 px-4 py-2 rounded-lg border border-gray-200 z-10">
+                          <h4 className="text-sm font-semibold text-gray-700">
+                            {format(new Date(dateKey), "EEEE, MMMM dd, yyyy")}
+                          </h4>
+                          <p className="text-xs text-gray-500">
+                            {slots.length} slots available
+                          </p>
                         </div>
-                      </button>
+                        <div className="grid grid-cols-2 gap-3 pl-2">
+                          {slots.map((slot, index) => (
+                            <button
+                              key={index}
+                              onClick={() => handleBookSlot(slot)}
+                              className={`group relative rounded-xl p-4 text-left transition-all duration-300 ${
+                                selectedSlot === slot
+                                  ? "bg-gradient-to-br from-blue-500 to-blue-600 shadow-lg shadow-blue-500/30 scale-[1.02] border-2 border-blue-400"
+                                  : "border-2 border-gray-200 bg-white hover:border-blue-300 hover:shadow-md"
+                              }`}
+                            >
+                              {selectedSlot === slot && (
+                                <div className="absolute -top-2 -right-2 flex h-7 w-7 items-center justify-center rounded-full bg-green-500 shadow-lg z-10">
+                                  <Check className="h-4 w-4 text-white" />
+                                </div>
+                              )}
+                              <div className="flex items-center gap-3">
+                                <div
+                                  className={`flex h-10 w-10 items-center justify-center rounded-lg transition-all duration-300 ${
+                                    selectedSlot === slot
+                                      ? "bg-white/20 backdrop-blur-sm"
+                                      : "bg-gray-100 group-hover:bg-blue-50"
+                                  }`}
+                                >
+                                  <Clock
+                                    className={`h-5 w-5 ${
+                                      selectedSlot === slot
+                                        ? "text-white"
+                                        : "text-gray-600 group-hover:text-blue-600"
+                                    }`}
+                                  />
+                                </div>
+                                <div>
+                                  <div
+                                    className={`font-bold ${
+                                      selectedSlot === slot
+                                        ? "text-white"
+                                        : "text-gray-900"
+                                    }`}
+                                  >
+                                    {format(new Date(slot.startsAt), "HH:mm")}
+                                  </div>
+                                  <div
+                                    className={`text-xs ${
+                                      selectedSlot === slot
+                                        ? "text-blue-100"
+                                        : "text-gray-500"
+                                    }`}
+                                  >
+                                    {slot.doctorName}
+                                  </div>
+                                </div>
+                              </div>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
                     ))}
                   </div>
                 )}

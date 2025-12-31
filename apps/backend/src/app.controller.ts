@@ -2,8 +2,10 @@ import { Controller, Get, UseInterceptors } from '@nestjs/common';
 import { AppService } from './app.service';
 import { ApiResponseInterceptor } from './common/interceptors';
 import { ResponseMessage } from './common/decorators';
+import { Public } from './common/decorators/public.decorator';
 
 @Controller()
+@Public()
 @UseInterceptors(ApiResponseInterceptor)
 export class AppController {
   constructor(private readonly appService: AppService) {}

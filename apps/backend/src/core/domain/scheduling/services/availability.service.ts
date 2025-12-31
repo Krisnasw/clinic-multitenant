@@ -21,7 +21,7 @@ export class AvailabilityService {
     private readonly serviceRepository: IServiceRepository,
     private readonly tenantRepository: ITenantRepository,
     private readonly workingHoursService: WorkingHoursService,
-  ) {}
+  ) { }
 
   async findAvailableSlots(
     serviceId: number,
@@ -48,7 +48,7 @@ export class AvailabilityService {
     if (doctorIdsFilter && doctorIdsFilter.length > 0) {
       eligibleDoctorIds = eligibleDoctorIds.filter((id: number) => doctorIdsFilter.includes(id));
     }
-    
+
     if (eligibleDoctorIds.length === 0) {
       return [];
     }
@@ -58,11 +58,8 @@ export class AvailabilityService {
     const bufferBefore = service.bufferBeforeMin || 0;
     const bufferAfter = service.bufferAfterMin || 0;
 
+    // Collect slots from ALL eligible doctors, then sort and limit
     for (const doctorId of eligibleDoctorIds) {
-      if (availableSlots.length >= limit) {
-        break;
-      }
-
       const doctorSlots = await this.findDoctorAvailability(
         doctorId,
         tenantId,
@@ -72,7 +69,7 @@ export class AvailabilityService {
         slotDuration,
         bufferBefore,
         bufferAfter,
-        limit - availableSlots.length,
+        limit,
         service.requiresDevice,
       );
 
@@ -158,6 +155,11 @@ export class AvailabilityService {
 
       const activeAppointments = appointments
         .filter((apt) => apt.status !== 'cancelled')
+        .map((apt) => ({
+          ...apt,
+          bufferedStartsAt: new Date(apt.startsAt.getTime() - (apt.service?.bufferBeforeMin || 0) * 60000),
+          bufferedEndsAt: new Date(apt.endsAt.getTime() + (apt.service?.bufferAfterMin || 0) * 60000),
+        }))
         .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime());
 
       const breaks = await this.breakRepository.findByResourceAndTimeRange(
@@ -175,22 +177,44 @@ export class AvailabilityService {
         totalDuration,
       );
 
+      // Generate multiple slots within each gap
       for (const gap of gaps) {
         if (availableSlots.length >= limit) {
           break;
         }
 
-        const appointmentStart = new Date(gap.start.getTime() + bufferBefore * 60000);
-        const appointmentEnd = new Date(appointmentStart.getTime() + slotDuration * 60000);
+        // Calculate how many slots fit in this gap
+        const gapDuration = gap.end.getTime() - gap.start.getTime();
+        const slotWithBuffersMs = totalDuration * 60000;
 
-        const deviceIds = requiresDevice ? [1] : [];
+        let currentSlotStart = gap.start;
 
-        availableSlots.push({
-          doctorId,
-          startsAt: appointmentStart,
-          endsAt: appointmentEnd,
-          deviceIds,
-        });
+        while (currentSlotStart.getTime() + slotWithBuffersMs <= gap.end.getTime()) {
+          if (availableSlots.length >= limit) {
+            break;
+          }
+
+          const appointmentStart = new Date(currentSlotStart.getTime() + bufferBefore * 60000);
+          const appointmentEnd = new Date(appointmentStart.getTime() + slotDuration * 60000);
+          const slotEndWithBuffer = new Date(appointmentEnd.getTime() + bufferAfter * 60000);
+
+          // Ensure the entire slot (including buffer after) fits within working hours
+          if (slotEndWithBuffer.getTime() > searchEnd.getTime()) {
+            break; // No more slots fit in this day's working hours
+          }
+
+          const deviceIds = requiresDevice ? [1] : [];
+
+          availableSlots.push({
+            doctorId,
+            startsAt: appointmentStart,
+            endsAt: appointmentEnd,
+            deviceIds,
+          });
+
+          // Move to next slot (use slot duration, not total with buffers, to allow back-to-back appointments)
+          currentSlotStart = new Date(currentSlotStart.getTime() + slotWithBuffersMs);
+        }
       }
     }
 
@@ -209,8 +233,8 @@ export class AvailabilityService {
 
     const busyPeriods = [
       ...appointments.map((apt) => ({
-        start: apt.startsAt,
-        end: apt.endsAt,
+        start: apt.bufferedStartsAt || apt.startsAt,
+        end: apt.bufferedEndsAt || apt.endsAt,
       })),
       ...breaks.map((brk) => ({
         start: brk.startsAt,

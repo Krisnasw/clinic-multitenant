@@ -78,7 +78,7 @@ export class DoctorRepository implements IDoctorRepository {
   }
 
   async getSchedule(id: number, tenantId: number, from: Date, to: Date): Promise<any> {
-    return await this.prisma.doctor.findFirst({
+    const doctor = await this.prisma.doctor.findFirst({
       where: { id, tenantId },
       include: {
         appointments: {
@@ -92,6 +92,7 @@ export class DoctorRepository implements IDoctorRepository {
             },
           },
           include: {
+            doctor: true,
             patient: true,
             service: true,
             room: true,
@@ -108,5 +109,11 @@ export class DoctorRepository implements IDoctorRepository {
         workingHours: true,
       },
     });
+
+    if (!doctor) {
+      return [];
+    }
+
+    return doctor.appointments;
   }
 }

@@ -7,9 +7,16 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     private readonly logger = new Logger(RedisService.name);
     private client: Redis;
 
-    constructor(private readonly configService: ConfigService) {}
+    constructor(private readonly configService: ConfigService) { }
 
     async onModuleInit() {
+        const redisEnabled = this.configService.redis.enabled;
+
+        if (!redisEnabled) {
+            this.logger.log('Redis is disabled');
+            return;
+        }
+
         const redisUrl = this.configService.redis.url;
 
         if (redisUrl) {
@@ -33,7 +40,10 @@ export class RedisService implements OnModuleInit, OnModuleDestroy {
     }
 
     async onModuleDestroy() {
-        await this.client?.quit();
+        if (!this.client) {
+            return;
+        }
+        await this.client.quit();
         this.logger.log('Redis connection closed');
     }
 

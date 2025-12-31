@@ -266,3 +266,15 @@ JOIN appointments a ON a.id = ad.appointment_id;
 -- JOIN patients p ON p.id = a.patient_id
 -- JOIN services s ON s.id = a.service_id
 -- ORDER BY a.starts_at;
+-- ============================================================================
+-- UPDATE SEQUENCES to continue from the last inserted ID
+-- ============================================================================
+SELECT setval('tenants_id_seq', (SELECT MAX(id) FROM tenants));
+SELECT setval('doctors_id_seq', (SELECT MAX(id) FROM doctors));
+SELECT setval('patients_id_seq', (SELECT MAX(id) FROM patients));
+SELECT setval('rooms_id_seq', (SELECT MAX(id) FROM rooms));
+SELECT setval('devices_id_seq', (SELECT MAX(id) FROM devices));
+SELECT setval('services_id_seq', (SELECT MAX(id) FROM services));
+SELECT setval('working_hours_id_seq', (SELECT MAX(id) FROM working_hours));
+SELECT setval('breaks_id_seq', (SELECT MAX(id) FROM breaks));
+SELECT setval('appointments_id_seq', (SELECT MAX(id) FROM appointments));

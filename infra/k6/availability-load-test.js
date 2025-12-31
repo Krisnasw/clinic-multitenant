@@ -13,10 +13,20 @@
 import http from 'k6/http';
 import { check, sleep } from 'k6';
 import { Rate, Trend } from 'k6/metrics';
+import { SharedArray } from 'k6/data';
 
 // Custom metrics
 const availabilitySearchDuration = new Trend('availability_search_duration');
 const availabilitySearchSuccessRate = new Rate('availability_search_success_rate');
+
+// Test users
+const users = new SharedArray('users', function () {
+  return [
+    { email: 'loadtest1@example.com', password: 'Test123!@#', tenantId: 1 },
+    { email: 'loadtest2@example.com', password: 'Test123!@#', tenantId: 1 },
+    { email: 'loadtest3@example.com', password: 'Test123!@#', tenantId: 2 },
+  ];
+});
 
 export const options = {
   stages: [
@@ -47,12 +57,77 @@ export const options = {
 const BASE_URL = 'http://localhost:3001/api';
 
 // Test data - using seed data from db/seed.sql
-const TENANTS = [1, 2];
 const SERVICES = [1, 2, 3];
 
-export default function () {
-  // Randomly select tenant and service
-  const tenantId = TENANTS[Math.floor(Math.random() * TENANTS.length)];
+// Setup: Authenticate users and get tokens
+export function setup() {
+  console.log('Authenticating test users...');
+  const tokens = [];
+
+  for (const user of users) {
+    // Try to register (might already exist)
+    http.post(
+      `${BASE_URL}/auth/register`,
+      JSON.stringify({
+        email: user.email,
+        password: user.password,
+        firstName: 'Load',
+        lastName: 'Test',
+        phone: '+1234567890',
+      }),
+      {
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Tenant-Id': user.tenantId.toString(),
+        },
+      }
+    );
+
+    // Login to get token
+    const loginRes = http.post(
+      `${BASE_URL}/auth/login`,
+      JSON.stringify({
+        email: user.email,
+        password: user.password,
+      }),
+      {
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Tenant-Id': user.tenantId.toString(),
+        },
+      }
+    );
+
+    if (loginRes.status === 200 || loginRes.status === 201) {
+      try {
+        const body = JSON.parse(loginRes.body);
+        const token = body.data.accessToken || body.data.access_token;
+        if (token) {
+          tokens.push({
+            token: token,
+            tenantId: user.tenantId,
+          });
+          console.log(`✓ User ${user.email} authenticated`);
+        }
+      } catch (e) {
+        console.error(`✗ Failed to parse login response for ${user.email}`);
+      }
+    }
+  }
+
+  console.log(`Setup complete. ${tokens.length} users authenticated.`);
+  return { tokens };
+}
+
+export default function (data) {
+  // Skip if no tokens available
+  if (!data.tokens || data.tokens.length === 0) {
+    console.error('No authentication tokens available');
+    return;
+  }
+
+  // Randomly select a user
+  const userAuth = data.tokens[Math.floor(Math.random() * data.tokens.length)];
   const serviceId = SERVICES[Math.floor(Math.random() * SERVICES.length)];
   
   // Generate date range (next 7 days)
@@ -71,7 +146,8 @@ export default function () {
   const availabilityUrl = `${BASE_URL}/availability?serviceId=${serviceId}&from=${fromISO}&to=${toISO}&limit=3`;
   const availabilityRes = http.get(availabilityUrl, {
     headers: {
-      'X-Tenant-Id': tenantId.toString(),
+      'Authorization': `Bearer ${userAuth.token}`,
+      'X-Tenant-Id': userAuth.tenantId.toString(),
     },
   });
   
@@ -97,7 +173,8 @@ export default function () {
     const scheduleUrl = `${BASE_URL}/doctors/${doctorId}/schedule?from=${fromISO}&to=${toISO}`;
     const scheduleRes = http.get(scheduleUrl, {
       headers: {
-        'X-Tenant-Id': tenantId.toString(),
+        'Authorization': `Bearer ${userAuth.token}`,
+        'X-Tenant-Id': userAuth.tenantId.toString(),
       },
     });
     
@@ -111,7 +188,8 @@ export default function () {
   if (Math.random() > 0.7) {
     const doctorsRes = http.get(`${BASE_URL}/doctors`, {
       headers: {
-        'X-Tenant-Id': tenantId.toString(),
+        'Authorization': `Bearer ${userAuth.token}`,
+        'X-Tenant-Id': userAuth.tenantId.toString(),
       },
     });
     
