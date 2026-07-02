@@ -100,6 +100,13 @@ export class IdempotencyInterceptor implements NestInterceptor {
           } catch (error) {
             this.logger.error('Error caching idempotent response', error);
 
+            // Clean up the in-progress marker to avoid blocking future requests
+            try {
+              await this.redisService.del(inProgressKey);
+              this.logger.debug(`Cleaned up in-progress marker for idempotency key: ${idempotencyKey}`);
+            } catch (cleanupError) {
+              this.logger.error('Failed to clean up in-progress marker', cleanupError);
+            }
           }
         }),
       );
