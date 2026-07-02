@@ -10,6 +10,7 @@ import {
   HttpStatus,
   ParseIntPipe,
   UseInterceptors,
+  BadRequestException,
 } from '@nestjs/common';
 import { ApiTags, ApiOperation, ApiResponse, ApiParam, ApiSecurity, ApiBearerAuth } from '@nestjs/swagger';
 import { AppointmentApplicationService } from '../../../core/application/services/appointment.service';
@@ -100,12 +101,20 @@ export class AppointmentsController {
     description: 'Appointments retrieved successfully',
     type: [AppointmentResponseDto],
   })
+  @ApiResponse({
+    status: HttpStatus.BAD_REQUEST,
+    description: 'Missing required query parameters',
+  })
   async findAll(
     @TenantId() tenantId: number,
     @Query() query: QueryAppointmentsDto,
   ): Promise<AppointmentResponseDto[]> {
+    if (!query.doctorId) {
+      throw new BadRequestException('doctorId query parameter is required');
+    }
+
     const appointments = await this.appointmentService.getDoctorSchedule(
-      query.doctorId!,
+      query.doctorId,
       tenantId,
       new Date(query.from),
       new Date(query.to),
