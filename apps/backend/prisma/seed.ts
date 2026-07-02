@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { PrismaClient } from '@prisma/client';
+import * as bcrypt from 'bcrypt';
 
 const prisma = new PrismaClient();
 
@@ -350,8 +351,11 @@ async function main() {
   logger.log('Service-device relationships created');
 
   logger.log('Creating patients...');
-  // Password: "password123" hashed with bcrypt
-  const hashedPassword = '$2b$10$R4SjPX7r/yyp.3hdeMIWS.1icQtagv9ZFyZ.iHYcm8syed2sUsjju';
+  // Generate random passwords for seed patients
+  const randomPassword1 = Math.random().toString(36).slice(-12);
+  const randomPassword2 = Math.random().toString(36).slice(-12);
+  const hashedPassword1 = await bcrypt.hash(randomPassword1, 10);
+  const hashedPassword2 = await bcrypt.hash(randomPassword2, 10);
   
   const patient1 = await prisma.patient.upsert({
     where: { id: 1 },
@@ -362,7 +366,7 @@ async function main() {
       firstName: 'Max',
       lastName: 'Mustermann',
       email: 'max.mustermann@example.com',
-      password: hashedPassword,
+      password: hashedPassword1,
       phone: '+49 30 12345678',
       dateOfBirth: new Date('1985-05-15'),
     },
@@ -377,13 +381,15 @@ async function main() {
       firstName: 'Erika',
       lastName: 'Musterfrau',
       email: 'erika.musterfrau@example.com',
-      password: hashedPassword,
+      password: hashedPassword2,
       phone: '+49 30 87654321',
       dateOfBirth: new Date('1990-08-20'),
     },
   });
 
-  logger.log('Patients created with default password: password123');
+  logger.log('Patients created with random passwords');
+  logger.log(`Patient 1 (max.mustermann@example.com): ${randomPassword1}`);
+  logger.log(`Patient 2 (erika.musterfrau@example.com): ${randomPassword2}`);
 
   logger.log('Creating working hours...');
 
