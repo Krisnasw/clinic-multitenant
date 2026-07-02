@@ -95,12 +95,20 @@ export class ConfigService {
   }
 
   get jwt() {
+    const secret = this.get('JWT_SECRET');
+    if (!secret) {
+      throw new Error('JWT_SECRET environment variable is required');
+    }
+
+    const refreshSecret = this.get('JWT_REFRESH_SECRET');
+    if (!refreshSecret) {
+      throw new Error('JWT_REFRESH_SECRET environment variable is required');
+    }
+
     return {
-      secret: this.get('JWT_SECRET') || 'your-secret-key-change-in-production',
+      secret,
       expiresIn: this.get('JWT_EXPIRES_IN') || '7d',
-      refreshSecret:
-        this.get('JWT_REFRESH_SECRET') ||
-        'your-refresh-secret-change-in-production',
+      refreshSecret,
       refreshExpiresIn: this.get('JWT_REFRESH_EXPIRES_IN') || '30d',
     };
   }
@@ -178,7 +186,8 @@ export class ConfigService {
   validateConfig(): void {
     const required = [
       'DATABASE_URL',
-      'JWT_SECRET'
+      'JWT_SECRET',
+      'JWT_REFRESH_SECRET'
     ];
 
     const missing = required.filter((key) => !this.get(key));

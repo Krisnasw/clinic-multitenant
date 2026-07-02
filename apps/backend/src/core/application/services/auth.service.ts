@@ -2,24 +2,26 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcrypt';
 import { PrismaService } from '../../../infrastructure/persistence/prisma/prisma.service';
+import { ConfigService } from '../../../infrastructure/config/config.service';
 
 @Injectable()
 export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
+    private readonly configService: ConfigService,
   ) {}
 
   private generateTokens(patientId: number, email: string, tenantId: number) {
     const payload = { sub: patientId, email, tenantId };
     
     const accessToken = this.jwtService.sign(payload, {
-      secret: process.env.JWT_SECRET || 'your-secret-key-change-in-production',
+      secret: this.configService.jwt.secret,
       expiresIn: '15m', // Short-lived access token
     });
 
     const refreshToken = this.jwtService.sign(payload, {
-      secret: process.env.JWT_REFRESH_SECRET || 'your-refresh-secret-change-in-production',
+      secret: this.configService.jwt.refreshSecret,
       expiresIn: '7d', // Long-lived refresh token
     });
 
@@ -124,7 +126,7 @@ export class AuthService {
     try {
 
       const payload = this.jwtService.verify(oldRefreshToken, {
-        secret: process.env.JWT_REFRESH_SECRET || 'your-refresh-secret-change-in-production',
+        secret: this.configService.jwt.refreshSecret,
       });
 
       const patient = await this.prisma.patient.findFirst({
