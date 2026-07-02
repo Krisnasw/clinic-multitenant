@@ -2,7 +2,7 @@ import { TimeSlot } from '../value-objects/time-slot';
 import { IWorkingHoursRepository } from '../repositories/working-hours.repository.interface';
 import { ITenantRepository } from '../../clinic/repositories/tenant.repository.interface';
 import { ConflictResult } from '../../../../common/interfaces';
-import { toZonedTime } from 'date-fns-tz';
+import { toZonedTime, fromZonedTime } from 'date-fns-tz';
 
 export interface ServiceConfig {
   id: number;
@@ -121,8 +121,6 @@ export class ValidationService {
     const timezone = tenant?.timezone || 'UTC';
 
     const zonedStart = toZonedTime(timeSlot.start, timezone);
-    const zonedEnd = toZonedTime(timeSlot.end, timezone);
-
     const weekday = zonedStart.getDay();
     const isoWeekday = weekday === 0 ? 7 : weekday; // Convert Sunday from 0 to 7 for ISO weekday
 
@@ -143,13 +141,11 @@ export class ValidationService {
       };
     }
 
-    const appointmentStart = this.getTimeString(zonedStart);
-    const appointmentEnd = this.getTimeString(zonedEnd);
-
+    // Convert stored working hours to UTC timestamps for consistent comparison
     const isWithinWorkingHours = workingHours.some((wh) => {
-      const whStart = this.extractTimeString(wh.startTime);
-      const whEnd = this.extractTimeString(wh.endTime);
-      return appointmentStart >= whStart && appointmentEnd <= whEnd;
+      const whStartUTC = this.workingHoursToUTCDate(zonedStart, wh.startTime, timezone);
+      const whEndUTC = this.workingHoursToUTCDate(zonedStart, wh.endTime, timezone);
+      return timeSlot.start >= whStartUTC && timeSlot.end <= whEndUTC;
     });
 
     if (!isWithinWorkingHours) {
@@ -161,7 +157,7 @@ export class ValidationService {
       return {
         hasConflict: true,
         conflictType: 'working_hours',
-        message: `Appointment time (${appointmentStart} - ${appointmentEnd}) is outside doctor's working hours (${workingHoursStr})`,
+        message: `Appointment time is outside doctor's working hours (${workingHoursStr})`,
         conflictingTime: {
           start: timeSlot.start,
           end: timeSlot.end,
@@ -176,6 +172,24 @@ export class ValidationService {
     }
 
     return { hasConflict: false };
+  }
+
+  /**
+   * Converts stored working hours (Date with time encoded in UTC) to actual UTC Date
+   * for the given reference date in the specified timezone.
+   * This mirrors the approach used in WorkingHoursService.timeToDate.
+   */
+  private workingHoursToUTCDate(referenceZonedDate: Date, storedTime: Date, timezone: string): Date {
+    const hours = storedTime.getUTCHours();
+    const minutes = storedTime.getUTCMinutes();
+    const seconds = storedTime.getUTCSeconds();
+
+    // Set the working hour time as local time on the zoned reference date
+    const localDate = new Date(referenceZonedDate);
+    localDate.setHours(hours, minutes, seconds, 0);
+
+    // Convert from the timezone-aware local time to UTC
+    return fromZonedTime(localDate, timezone);
   }
 
   private validateFutureTime(timeSlot: TimeSlot): ConflictResult {
@@ -222,12 +236,6 @@ export class ValidationService {
     }
 
     return { hasConflict: false };
-  }
-
-  private getTimeString(date: Date): string {
-    const hours = date.getHours().toString().padStart(2, '0');
-    const minutes = date.getMinutes().toString().padStart(2, '0');
-    return `${hours}:${minutes}`;
   }
 
   private extractTimeString(time: Date): string {
