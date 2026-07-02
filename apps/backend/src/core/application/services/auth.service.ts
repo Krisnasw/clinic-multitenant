@@ -8,18 +8,29 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwtService: JwtService,
-  ) {}
+  ) {
+    this.validateJwtSecrets();
+  }
+
+  private validateJwtSecrets() {
+    if (!process.env.JWT_SECRET) {
+      throw new Error('JWT_SECRET environment variable is required');
+    }
+    if (!process.env.JWT_REFRESH_SECRET) {
+      throw new Error('JWT_REFRESH_SECRET environment variable is required');
+    }
+  }
 
   private generateTokens(patientId: number, email: string, tenantId: number) {
     const payload = { sub: patientId, email, tenantId };
     
     const accessToken = this.jwtService.sign(payload, {
-      secret: process.env.JWT_SECRET || 'your-secret-key-change-in-production',
+      secret: process.env.JWT_SECRET,
       expiresIn: '15m', // Short-lived access token
     });
 
     const refreshToken = this.jwtService.sign(payload, {
-      secret: process.env.JWT_REFRESH_SECRET || 'your-refresh-secret-change-in-production',
+      secret: process.env.JWT_REFRESH_SECRET,
       expiresIn: '7d', // Long-lived refresh token
     });
 
@@ -124,7 +135,7 @@ export class AuthService {
     try {
 
       const payload = this.jwtService.verify(oldRefreshToken, {
-        secret: process.env.JWT_REFRESH_SECRET || 'your-refresh-secret-change-in-production',
+        secret: process.env.JWT_REFRESH_SECRET,
       });
 
       const patient = await this.prisma.patient.findFirst({
