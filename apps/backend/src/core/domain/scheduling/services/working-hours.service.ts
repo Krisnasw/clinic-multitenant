@@ -84,15 +84,19 @@ export class WorkingHoursService {
   }
 
   private timeToDate(date: Date, time: Date, timezone: string): Date {
-
     const hours = time.getUTCHours();
     const minutes = time.getUTCMinutes();
     const seconds = time.getUTCSeconds();
 
-    let result = setHours(date, hours);
+    // Convert the date to the target timezone first
+    const zonedDate = toZonedTime(date, timezone);
+    
+    // Set the time components while respecting the timezone
+    let result = setHours(zonedDate, hours);
     result = setMinutes(result, minutes);
     result = setSeconds(result, seconds);
 
+    // Convert back to UTC
     return fromZonedTime(result, timezone);
   }
 
