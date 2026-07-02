@@ -43,9 +43,12 @@ const WORKING_HOURS_REPOSITORY = 'IWorkingHoursRepository';
     PrismaModule,
     NestConfigModule.forRoot(),
     PassportModule,
-    JwtModule.register({
-      secret: process.env.JWT_SECRET || 'your-secret-key-change-in-production',
-      signOptions: { expiresIn: '7d' },
+    JwtModule.registerAsync({
+      useFactory: (configService: ConfigService) => ({
+        secret: configService.jwt.secret,
+        signOptions: { expiresIn: configService.jwt.expiresIn },
+      }),
+      inject: [ConfigService],
     }),
   ],
   controllers: [
