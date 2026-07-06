@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { Expose } from 'class-transformer';
+import { Expose, Type, plainToInstance } from 'class-transformer';
 
 class DoctorInfo {
   @ApiProperty({ example: 1 })
@@ -80,6 +80,7 @@ export class AppointmentResponseDto {
 
   @ApiProperty({ type: DoctorInfo })
   @Expose()
+  @Type(() => DoctorInfo)
   doctor?: DoctorInfo;
 
   @ApiProperty({ example: 1 })
@@ -88,6 +89,7 @@ export class AppointmentResponseDto {
 
   @ApiProperty({ type: PatientInfo })
   @Expose()
+  @Type(() => PatientInfo)
   patient?: PatientInfo;
 
   @ApiProperty({ example: 1 })
@@ -96,6 +98,7 @@ export class AppointmentResponseDto {
 
   @ApiProperty({ type: ServiceInfo })
   @Expose()
+  @Type(() => ServiceInfo)
   service?: ServiceInfo;
 
   @ApiProperty({ example: 1 })
@@ -104,6 +107,7 @@ export class AppointmentResponseDto {
 
   @ApiProperty({ type: RoomInfo })
   @Expose()
+  @Type(() => RoomInfo)
   room?: RoomInfo;
 
   @ApiProperty({ example: [1, 2], type: [Number] })
@@ -112,6 +116,7 @@ export class AppointmentResponseDto {
 
   @ApiProperty({ type: [DeviceInfo] })
   @Expose()
+  @Type(() => DeviceInfo)
   devices?: DeviceInfo[];
 
   @ApiProperty({ example: '2025-12-28T10:00:00Z' })
@@ -137,4 +142,31 @@ export class AppointmentResponseDto {
   @ApiProperty({ example: 10, description: 'Buffer time after appointment in minutes' })
   @Expose()
   bufferAfterMin: number;
+
+  /**
+   * Static factory method to transform raw appointment entity to DTO
+   * Handles nested object mapping and device array transformation
+   */
+  static fromEntity(appointment: any): AppointmentResponseDto {
+    // Prepare the raw object with transformed device arrays
+    const raw = {
+      ...appointment,
+      deviceIds: appointment.appointment_devices?.map((ad: any) => ad.device_id) || [],
+      devices: appointment.appointment_devices?.map((ad: any) => ({
+        id: ad.devices.id,
+        name: ad.devices.name,
+        deviceType: ad.devices.deviceType,
+      })) || [],
+      startsAt: appointment.startsAt?.toISOString?.() || appointment.startsAt,
+      endsAt: appointment.endsAt?.toISOString?.() || appointment.endsAt,
+      bufferBeforeMin: appointment.service?.bufferBeforeMin || 0,
+      bufferAfterMin: appointment.service?.bufferAfterMin || 0,
+    };
+
+    // Use class-transformer to map the object to DTO
+    return plainToInstance(AppointmentResponseDto, raw, {
+      excludeExtraneousValues: true,
+      enableImplicitConversion: true,
+    });
+  }
 }
