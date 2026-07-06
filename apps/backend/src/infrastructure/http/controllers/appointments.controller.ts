@@ -21,6 +21,7 @@ import { TenantId } from '../../../common/decorators/tenant-id.decorator';
 import { ApiResponseInterceptor, IdempotencyInterceptor } from 'src/common/interceptors';
 import { ResourceNotFoundException } from '../../../common/exceptions/scheduling.exceptions';
 import { Idempotent } from '../../../common/decorators/idempotency.decorator';
+import { plainToInstance } from 'class-transformer';
 
 @ApiTags('Appointments')
 @ApiBearerAuth('bearer')
@@ -65,7 +66,7 @@ export class AppointmentsController {
       notes: dto.notes,
     });
 
-    return this.mapToResponseDto(appointment);
+    return AppointmentResponseDto.fromEntity(appointment);
   }
 
   @Get(':id')
@@ -90,7 +91,7 @@ export class AppointmentsController {
       throw new ResourceNotFoundException('Appointment', id);
     }
 
-    return this.mapToResponseDto(appointment);
+    return AppointmentResponseDto.fromEntity(appointment);
   }
 
   @Get()
@@ -111,7 +112,7 @@ export class AppointmentsController {
       new Date(query.to),
     );
 
-    return appointments.map((appointment) => this.mapToResponseDto(appointment));
+    return appointments.map((appointment) => AppointmentResponseDto.fromEntity(appointment));
   }
 
   @Delete(':id')
@@ -131,59 +132,5 @@ export class AppointmentsController {
     @Param('id', ParseIntPipe) id: number,
   ): Promise<void> {
     await this.appointmentService.cancelAppointment(id, tenantId);
-  }
-
-  private mapToResponseDto(appointment: any): AppointmentResponseDto {
-    return {
-      id: appointment.id,
-      tenantId: appointment.tenantId,
-      doctorId: appointment.doctorId,
-      doctor: appointment.doctor
-        ? {
-            id: appointment.doctor.id,
-            firstName: appointment.doctor.firstName,
-            lastName: appointment.doctor.lastName,
-            specialization: appointment.doctor.specialization,
-          }
-        : undefined,
-      patientId: appointment.patientId,
-      patient: appointment.patient
-        ? {
-            id: appointment.patient.id,
-            firstName: appointment.patient.firstName,
-            lastName: appointment.patient.lastName,
-            email: appointment.patient.email,
-            phone: appointment.patient.phone,
-          }
-        : undefined,
-      serviceId: appointment.serviceId,
-      service: appointment.service
-        ? {
-            id: appointment.service.id,
-            name: appointment.service.name,
-            durationMin: appointment.service.durationMin,
-          }
-        : undefined,
-      roomId: appointment.roomId,
-      room: appointment.room
-        ? {
-            id: appointment.room.id,
-            name: appointment.room.name,
-            roomNumber: appointment.room.roomNumber,
-          }
-        : undefined,
-      deviceIds: appointment.appointment_devices?.map((ad: any) => ad.device_id) || [],
-      devices: appointment.appointment_devices?.map((ad: any) => ({
-        id: ad.devices.id,
-        name: ad.devices.name,
-        deviceType: ad.devices.deviceType,
-      })) || [],
-      startsAt: appointment.startsAt.toISOString(),
-      endsAt: appointment.endsAt.toISOString(),
-      status: appointment.status,
-      notes: appointment.notes,
-      bufferBeforeMin: appointment.service?.bufferBeforeMin || 0,
-      bufferAfterMin: appointment.service?.bufferAfterMin || 0,
-    };
   }
 }
